@@ -1,0 +1,373 @@
+/**
+ * KJS INCOMING INSPECTION — server (Vercel function at /api)
+ *
+ * Reads GRNs from the Childpart sheet ("4. Incoming" + "6. Purchase Orders") READ ONLY,
+ * and keeps all inspection data in a separate sheet "Incoming Inspection Data".
+ * The Childpart sheet is never written to.
+ *
+ * Vercel environment variables:
+ *   GOOGLE_SERVICE_ACCOUNT_JSON  the whole JSON key file of the service account (required)
+ *   QC_SHEET_ID                  optional, defaults to the "Incoming Inspection Data" sheet below
+ *   CHILDPART_SHEET_ID           optional, defaults to the Childpart sheet below
+ *
+ * The QC sheet must be shared with the service account's email as Editor.
+ * The Childpart sheet only needs Viewer access (it already has more).
+ */
+const crypto = require('crypto');
+
+const QC_ID = process.env.QC_SHEET_ID || '1SD2e79vIfPhMnaUSnHeEES2qUYIJM64T9YRPsawGN-0';
+const CP_ID = process.env.CHILDPART_SHEET_ID || '11ExXDflUrqy2vdwmPZzsKyZ1Azju2xR6ees8PMxWvic';
+const CP_TAB = { incoming: '4. Incoming', vpo: '6. Purchase Orders' };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const CHUNK = 45000;   // a Google Sheets cell holds at most 50,000 characters
+
+/* QC sheet tabs. The first columns are for people reading the sheet; the last column holds the full record. */
+const TABS = {
+  R: { name: 'F-QA-21 Entries',
+    head: ['ID', 'S.No', 'GRN No', 'Date', 'Part', 'Supplier', 'P.O. No', 'Challan No', 'Received Nos', 'Received Kg',
+      'Heat No', 'Check By', 'Status', 'Appearance', 'Updated At', 'Data (do not edit)'],
+    row: r => [r.sn, r.grn, r.date, r.part, r.sup, r.po, r.ch, r.rn, r.rw, r.ht, r.by, r.st, r.ap] },
+  Q: { name: 'F-QA-02 Reports',
+    head: ['ID', 'GRN No', 'Date', 'Part', 'Vendor', 'Sample Size', 'Qty Received', 'Unit', 'Accepted', 'Rework',
+      'Rejected', 'Short', 'Result', 'Conclusion', 'Reviewed By', 'Updated At', 'Data (do not edit)'],
+    row: q => [q.grn, q.date, q.part, q.vendor, q.n, q.qr, q.qu, q.qa, q.qw, q.qj, q.qs, q.st, q.cn, q.rb] },
+  P: { name: 'Photos', head: ['Report ID', 'Photo Key', 'Taken At', 'Part', 'Image (do not edit)'] },
+};
+
+/* ================= Google auth + Sheets API ================= */
+
+let TOKEN = null;
+let META = null;   // sheetId of each QC tab, reused while the function stays warm
+
+function b64url(x) { return Buffer.from(x).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_'); }
+
+function readKey_() {
+  const name = Object.keys(process.env).find(k => k.trim().toUpperCase() === 'GOOGLE_SERVICE_ACCOUNT_JSON');
+  let raw = name ? String(process.env[name]) : '';
+  if (!raw.trim()) {
+    throw new Error('Server not set up yet: Vercel has no setting named GOOGLE_SERVICE_ACCOUNT_JSON. ' +
+      'Add it in Settings → Environment Variables (tick Production), then redeploy.');
+  }
+  raw = raw.trim();
+  if (/^['"]/.test(raw) && raw.slice(-1) === raw[0]) raw = raw.slice(1, -1).trim();
+  if (!raw.startsWith('{')) {
+    try { const dec = Buffer.from(raw, 'base64').toString('utf8').trim(); if (dec.startsWith('{')) raw = dec; } catch (e) {}
+  }
+  let key = null;
+  try { key = JSON.parse(raw); } catch (e) {
+    try { key = JSON.parse(raw.replace(/\r?\n/g, '\\n').replace(/\\n(\s*["}])/g, '\n$1')); } catch (e2) { key = null; }
+  }
+  if (!key || !key.client_email || !key.private_key) {
+    throw new Error('Server setting GOOGLE_SERVICE_ACCOUNT_JSON is not the full key file. Copy the same value used in the childpart-orders project, then redeploy.');
+  }
+  key.private_key = String(key.private_key).replace(/\\n/g, '\n');
+  return key;
+}
+
+async function token_() {
+  if (TOKEN && TOKEN.exp > Date.now() + 60000) return TOKEN.value;
+  const key = readKey_();
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64url(JSON.stringify({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const sig = crypto.createSign('RSA-SHA256').update(head + '.' + claim).sign(key.private_key);
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + head + '.' + claim + '.' + b64url(sig),
+  });
+  const j = await res.json();
+  if (!j.access_token) throw new Error('Google login failed for the service account: ' + (j.error_description || j.error || res.status));
+  TOKEN = { value: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return TOKEN.value;
+}
+
+async function gapi_(sheet, path, opts) {
+  opts = opts || {};
+  const res = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + sheet + path, {
+    method: opts.method || 'GET',
+    headers: { Authorization: 'Bearer ' + await token_(), 'Content-Type': 'application/json' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (j.error && j.error.message) || ('HTTP ' + res.status);
+    if (res.status === 403 || res.status === 404) {
+      throw new Error((sheet === QC_ID ? 'The "Incoming Inspection Data" sheet' : 'The Childpart sheet') +
+        ' is not shared with the service account. ' + msg);
+    }
+    throw new Error('Google Sheets: ' + msg);
+  }
+  return j;
+}
+
+const q_ = t => "'" + t.replace(/'/g, "''") + "'";
+
+async function read_(sheet, ranges) {
+  const qs = ranges.map(r => 'ranges=' + encodeURIComponent(r)).join('&');
+  const j = await gapi_(sheet, '/values:batchGet?' + qs + '&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER');
+  return (j.valueRanges || []).map(v => v.values || []);
+}
+
+/* ================= helpers ================= */
+
+const pad = n => String(n).padStart(2, '0');
+
+/** Sheet date (serial number or text like "11-Nov-26") → "2026-11-11". */
+function isoDate_(v) {
+  if (typeof v === 'number' && v > 20000) {
+    const d = new Date(Math.round((v - 25569) * 86400000));
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  const s = String(v || '').trim();
+  let m = s.match(/^(\d{1,2})[-\s/]([A-Za-z]{3})[A-Za-z]*[-\s/](\d{2,4})/);
+  if (m) {
+    const mo = MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
+    if (mo >= 0) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + pad(mo + 1) + '-' + pad(m[1]);
+  }
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[0];
+  m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (m) return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]);
+  return s;
+}
+
+function nowIST_() {
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000);
+  return pad(d.getUTCDate()) + '-' + MON[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(2) + ' ' +
+    pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+}
+
+const num_ = v => { const n = typeof v === 'number' ? v : parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : 0; };
+const str_ = v => String(v == null ? '' : v).trim();
+
+/** "SS CAP 13.8ID" → "SS CAP 13.80 ID"; other names unchanged. */
+function partName_(p) {
+  const s = str_(p);
+  const m = s.match(/^SS\s*CAP\s*([\d.]+)\s*(?:MM)?\s*ID$/i);
+  return m ? 'SS CAP ' + Number(m[1]).toFixed(2) + ' ID' : s;
+}
+
+/** Column index by header name (case/space-insensitive). */
+function col_(head, name) {
+  const n = name.toLowerCase().replace(/\s+/g, '');
+  return head.findIndex(h => String(h).toLowerCase().replace(/\s+/g, '') === n);
+}
+
+/* ================= GRNs from the Childpart sheet (read only) ================= */
+
+async function grns_() {
+  const [inc, vpo] = await read_(CP_ID, [q_(CP_TAB.incoming) + '!A1:Z', q_(CP_TAB.vpo) + '!A1:Z']);
+  const ih = inc[0] || [], ph = vpo[0] || [];
+  const I = {}, need = ['GRN No', 'Received Date', 'Child Part', 'Qty Received', 'Unit', 'Vendor', 'Vendor Invoice No', 'Against Vendor PO', 'Remarks'];
+  need.forEach(n => { I[n] = col_(ih, n); if (I[n] < 0) throw new Error('Childpart sheet "' + CP_TAB.incoming + '" has no column "' + n + '"'); });
+  const P = { po: col_(ph, 'Vendor PO No'), part: col_(ph, 'Child Part'), qty: col_(ph, 'Qty Ordered') };
+
+  // ordered quantity per PO + part (a PO can have several lines for the same part)
+  const ordered = {};
+  if (P.po >= 0 && P.part >= 0 && P.qty >= 0) {
+    vpo.slice(1).forEach(r => {
+      const k = str_(r[P.po]).toUpperCase() + '|' + partName_(r[P.part]).toLowerCase();
+      ordered[k] = (ordered[k] || 0) + num_(r[P.qty]);
+    });
+  }
+
+  const map = {}, out = [];
+  inc.slice(1).forEach(r => {
+    const g = str_(r[I['GRN No']]).toUpperCase(), p = partName_(r[I['Child Part']]), q = num_(r[I['Qty Received']]);
+    const rem = str_(r[I['Remarks']]);
+    if (!g || !p || q <= 0) return;                         // empty or deleted rows
+    if (/^opening balance/i.test(rem)) return;              // stock that was already there
+    const k = g + '|' + p.toLowerCase(), po = str_(r[I['Against Vendor PO']]).toUpperCase();
+    let x = map[k];
+    if (!x) {
+      x = map[k] = { g: g, d: isoDate_(r[I['Received Date']]), p: p, q: 0, u: str_(r[I['Unit']]).toUpperCase(),
+        v: str_(r[I['Vendor']]), i: str_(r[I['Vendor Invoice No']]), pos: [] };
+      out.push(x);
+    }
+    x.q = +(x.q + q).toFixed(3);                            // one GRN split over several POs → one lot
+    if (po && x.pos.indexOf(po) < 0) x.pos.push(po);
+  });
+  out.forEach(x => {
+    x.po = x.pos.join(', ');
+    x.oq = x.pos.reduce((a, po) => a + (ordered[po + '|' + x.p.toLowerCase()] || 0), 0);
+    delete x.pos;
+  });
+  out.sort((a, b) => a.g.localeCompare(b.g));
+  return out;
+}
+
+/* ================= QC sheet ================= */
+
+async function meta_() {
+  if (META) return META;
+  const j = await gapi_(QC_ID, '?fields=sheets.properties(sheetId,title)');
+  const have = {};
+  (j.sheets || []).forEach(s => { have[s.properties.title] = s.properties.sheetId; });
+  const missing = Object.keys(TABS).filter(k => have[TABS[k].name] === undefined);
+  if (missing.length) {
+    const r = await gapi_(QC_ID, ':batchUpdate', { method: 'POST', body: { requests: missing.map(k => ({
+      addSheet: { properties: { title: TABS[k].name, gridProperties: { frozenRowCount: 1 } } } })) } });
+    (r.replies || []).forEach((rep, i) => { have[TABS[missing[i]].name] = rep.addSheet.properties.sheetId; });
+    await gapi_(QC_ID, '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW',
+      data: missing.map(k => ({ range: q_(TABS[k].name) + '!A1', values: [TABS[k].head] })) } });
+  }
+  META = {};
+  Object.keys(TABS).forEach(k => { META[k] = have[TABS[k].name]; });
+  return META;
+}
+
+async function readTab_(k) {
+  await meta_();
+  const [rows] = await read_(QC_ID, [q_(TABS[k].name) + '!A2:Z']);
+  return rows;
+}
+
+/** All saved entries and reports (photos are left out; ask for them per report). */
+async function getRecords_() {
+  await meta_();
+  const [r, q, p] = await read_(QC_ID, [q_(TABS.R.name) + '!A2:Z', q_(TABS.Q.name) + '!A2:Z', q_(TABS.P.name) + '!A2:B']);
+  const parse = (rows, k) => rows.map(x => {
+    const s = x[TABS[k].head.length - 1];
+    if (!s) return null;
+    try { return JSON.parse(s); } catch (e) { return null; }
+  }).filter(Boolean);
+  const Q = parse(q, 'Q');
+  const has = {};
+  p.forEach(x => { if (x[0]) (has[String(x[0])] = has[String(x[0])] || {})[x[1]] = 1; });
+  Q.forEach(x => { if (x.ph) Object.keys(x.ph).forEach(k => { x.ph[k] = { t: x.ph[k].t, s: has[String(x.id)] && has[String(x.id)][k] ? 1 : 0 }; }); });
+  return { R: parse(r, 'R'), Q: Q };
+}
+
+async function photos_(id) {
+  const rows = await readTab_('P');
+  const parts = {};
+  rows.forEach(x => {
+    if (String(x[0]) !== String(id)) return;
+    const k = x[1], [a] = String(x[3] || '1/1').split('/');
+    (parts[k] = parts[k] || { t: x[2], c: [] }).c[(+a || 1) - 1] = x[4] || '';
+  });
+  const out = {};
+  Object.keys(parts).forEach(k => { out[k] = { t: parts[k].t, u: parts[k].c.join('') }; });
+  return out;
+}
+
+/** Delete whole rows (row numbers are 1-based sheet rows), highest first so numbers stay valid. */
+async function deleteRows_(k, rowNums) {
+  if (!rowNums.length) return;
+  const m = await meta_();
+  const reqs = rowNums.slice().sort((a, b) => b - a).map(n => ({
+    deleteDimension: { range: { sheetId: m[k], dimension: 'ROWS', startIndex: n - 1, endIndex: n } } }));
+  await gapi_(QC_ID, ':batchUpdate', { method: 'POST', body: { requests: reqs } });
+}
+
+async function append_(k, rows) {
+  if (!rows.length) return;
+  await gapi_(QC_ID, '/values/' + encodeURIComponent(q_(TABS[k].name) + '!A1') +
+    ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST', body: { values: rows } });
+}
+
+function cleanRec_(rec) {
+  if (!rec || typeof rec !== 'object' || rec.id === undefined || rec.id === null || rec.id === '') throw new Error('Record has no id');
+  return rec;
+}
+
+async function put_(k, rec) {
+  rec = cleanRec_(rec);
+  const T = TABS[k], id = String(rec.id), stamp = nowIST_();
+  let photoRows = null;
+  if (k === 'Q' && rec.ph) {
+    const ph = {};
+    photoRows = [];
+    Object.keys(rec.ph).forEach(pk => {
+      const x = rec.ph[pk] || {};
+      ph[pk] = { t: x.t || '' };
+      if (x.u && String(x.u).startsWith('data:image/')) {
+        const u = String(x.u), n = Math.ceil(u.length / CHUNK);
+        for (let i = 0; i < n; i++) photoRows.push([id, pk, x.t || '', (i + 1) + '/' + n, u.slice(i * CHUNK, (i + 1) * CHUNK)]);
+      }
+    });
+    rec = Object.assign({}, rec, { ph: ph });
+    if (!photoRows.length) photoRows = null;   // photos already on the server, keep them
+  }
+  const json = JSON.stringify(rec);
+  if (json.length > CHUNK) throw new Error('Record is too large to save');
+  const line = [id].concat(T.row(rec).map(v => v == null ? '' : v), [stamp, json]);
+
+  const rows = await readTab_(k);
+  const at = rows.findIndex(x => String(x[0]) === id);
+  if (at >= 0) {
+    await gapi_(QC_ID, '/values/' + encodeURIComponent(q_(T.name) + '!A' + (at + 2)) + '?valueInputOption=RAW',
+      { method: 'PUT', body: { values: [line] } });
+  } else {
+    await append_(k, [line]);
+  }
+  if (photoRows) {
+    const prow = await readTab_('P');
+    await deleteRows_('P', prow.map((x, i) => String(x[0]) === id ? i + 2 : 0).filter(Boolean));
+    await append_('P', photoRows);
+  }
+}
+
+async function del_(k, id) {
+  id = String(id);
+  const rows = await readTab_(k);
+  await deleteRows_(k, rows.map((x, i) => String(x[0]) === id ? i + 2 : 0).filter(Boolean));
+  if (k === 'Q') {
+    const prow = await readTab_('P');
+    await deleteRows_('P', prow.map((x, i) => String(x[0]) === id ? i + 2 : 0).filter(Boolean));
+  }
+}
+
+/* One write at a time inside this instance, so row numbers do not shift under another write. */
+let CHAIN = Promise.resolve();
+function serial_(f) { const p = CHAIN.then(f, f); CHAIN = p.catch(() => {}); return p; }
+
+async function sync_(ops) {
+  if (!Array.isArray(ops)) throw new Error('ops must be a list');
+  const done = [];
+  for (const op of ops) {
+    if (op.k !== 'R' && op.k !== 'Q') throw new Error('Unknown record type');
+    if (op.op === 'put') await put_(op.k, op.rec);
+    else if (op.op === 'del') await del_(op.k, op.id);
+    else throw new Error('Unknown operation');
+    done.push(op.n);
+  }
+  return { done: done, at: nowIST_() };
+}
+
+/* ================= request handling ================= */
+
+async function handle_(req) {
+  switch (req.fn) {
+    case 'getAll': {
+      const [g, rec] = await Promise.all([grns_(), getRecords_()]);
+      return { grns: g, at: nowIST_(), R: rec.R, Q: rec.Q };
+    }
+    case 'grns': return { grns: await grns_(), at: nowIST_() };
+    case 'photos': return photos_(req.id);
+    case 'sync': return serial_(() => sync_(req.ops));
+    case 'ping': return { ok: true, at: nowIST_() };
+    default: throw new Error('Unknown action: ' + req.fn);
+  }
+}
+
+module.exports = async function (req, res) {
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.statusCode = 405; return res.end(JSON.stringify({ ok: false, error: 'Use POST' })); }
+  let out;
+  try {
+    let body = req.body;
+    if (typeof body === 'string') body = JSON.parse(body || '{}');
+    if (!body || typeof body !== 'object') {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+    }
+    out = { ok: true, data: await handle_(body) };
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message ? err.message : err) };
+  }
+  res.end(JSON.stringify(out));
+};
+module.exports._test = { handle_, isoDate_, partName_, reset: () => { TOKEN = null; META = null; } };

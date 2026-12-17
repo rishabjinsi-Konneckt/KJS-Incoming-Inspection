@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KJS Incoming Inspection</title>
+<style>
+:root{--bg:#f4f5f7;--cd:#fff;--tx:#1d2330;--mu:#6b7280;--bd:#e5e7eb;--fi:#fafafb;--inp:#fffdf3;--inb:#d1d5db;--pr:#e08a1e;--pk:#b96d10;--nv:#26334d;--on:#fff;--ok:#2e7d32;--okb:#e6f4e7;--ng:#c62828;--ngb:#fde7e7;--wa:#b96d10;--wab:#fff3dc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--cd:#1a1f28;--tx:#e8ebef;--mu:#98a2b3;--bd:#2c333e;--fi:#161b23;--inp:#141922;--inb:#38404c;--pr:#f0a040;--pk:#f5b461;--nv:#1b2436;--on:#1a1208;--ok:#6fcf73;--okb:#18301a;--ng:#f07a7a;--ngb:#3a1a1a;--wa:#f5b461;--wab:#3a2a12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151c;--cd:#1a1f28;--tx:#e8ebef;--mu:#98a2b3;--bd:#2c333e;--fi:#161b23;--inp:#141922;--inb:#38404c;--pr:#f0a040;--pk:#f5b461;--nv:#1b2436;--on:#1a1208;--ok:#6fcf73;--okb:#18301a;--ng:#f07a7a;--ngb:#3a1a1a;--wa:#f5b461;--wab:#3a2a12;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.top{background:var(--nv);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5}.top h1{font-size:18px;font-weight:700}.top .sub{font-size:12px;opacity:.75;margin-top:2px}
+.bnav{position:fixed;bottom:0;left:0;right:0;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--cd);border-top:1px solid var(--bd);display:flex;z-index:6}
+.bnav button{flex:1;border:0;background:none;border-radius:0;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0}
+.bnav button i{font-style:normal;font-size:20px;line-height:1}.bnav button.on{color:var(--pk);font-weight:700}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:0;line-height:1.2}h2{font-size:17px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pr);color:var(--on);font-size:13px;flex:none}
+.mu{color:var(--mu);font-size:13px}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--bd)}
+.sec.first{margin-top:0;padding-top:0;border:0}
+label.f{display:block;font-size:13px;font-weight:500;color:var(--tx);margin-bottom:12px}
+input,select{width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--inb);border-radius:9px;background:var(--inp);color:var(--tx);font:inherit;min-height:44px}
+input:focus,select:focus{outline:2px solid var(--pr);outline-offset:-1px;border-color:transparent}
+input[readonly]{background:var(--bg);color:var(--mu)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub{font-size:13px;font-weight:600;margin:4px 0 6px}
+.qg{display:grid;grid-template-columns:78px 1fr 1fr;gap:8px;align-items:center;margin-bottom:12px}
+.qg span{font-size:12px;color:var(--mu);font-weight:600}.qg b{font-size:13px}.qg input{margin:0}
+button{font:inherit;border:1px solid var(--bd);background:var(--cd);color:var(--tx);padding:9px 14px;border-radius:10px;cursor:pointer;min-height:40px}
+button.p{background:var(--pr);color:#fff;border-color:var(--pr);font-weight:700;width:100%;padding:13px;font-size:16px}
+.sts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.s{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px 6px;text-align:center}
+.s b{display:block;font-size:22px;line-height:1.2}.s span{font-size:11px;color:var(--mu)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}.row small{display:block;color:var(--mu)}.row div:last-child{text-align:right}
+.it{border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--fi)}
+.it .t{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.it .t b:first-child{font-size:16px}
+.bg{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;text-transform:uppercase;letter-spacing:.02em}
+.Pending{color:var(--wa)}.Accepted{color:var(--ok)}.Rejected{color:var(--ng)}
+.bg.Pending{background:var(--wab)}.bg.Accepted{background:var(--okb)}.bg.Rejected{background:var(--ngb)}
+.it:has(.bg.Pending){border-left:5px solid var(--pr)}.it:has(.bg.Rejected){border-left:5px solid var(--ng)}
+.ac{display:flex;gap:8px;margin-top:12px}.ac button{flex:1}
+details{margin-top:12px}summary{cursor:pointer;color:var(--pk);font-size:14px;font-weight:600;padding:4px 0}
+.lr{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd);font-size:13px}.lr button{padding:6px 12px;font-size:13px;min-height:34px}
+@media (max-width:520px){.lr{grid-template-columns:1fr auto auto}.lr>div:first-child{grid-column:1/-1}.lr .bg{justify-self:start}}
+.mq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mq>div{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}.mq span{display:block;font-size:11px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.qbal{border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px;background:var(--wab);color:var(--wa)}.qbal.ok{background:var(--okb);color:var(--ok)}.qbal.bad{background:var(--ngb);color:var(--ng)}.qbal b{font-size:16px}.qbal .ac{margin-top:8px}.qbal button{padding:7px 8px;font-size:13px;min-height:34px}
+.rj{margin-top:8px;font-size:13px;color:var(--ng)}.bal{color:var(--wa);font-size:13px;margin-top:2px}
+.ch{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:8px;background:var(--fi)}
+.ch input,.ch select{background:var(--inp)}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}#rt{min-width:900px}
+.ob{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ob input,.ob select{margin:0;padding:8px 2px;text-align:center;font-size:13px}.ob.w{grid-template-columns:repeat(2,1fr)}
+.q2t td,.q2t th{font-size:11px}
+.ob.bt{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px}
+.bc{display:flex;align-items:center;gap:2px;border:1px solid var(--inb);border-radius:8px;padding:3px;min-width:0}
+.bc i{font-style:normal;font-size:10px;color:var(--mu);min-width:12px;text-align:center}.bc button.o{flex:.8}.bc button.n{flex:1.25}
+.bc button{flex:1;margin:0;padding:6px 0;font-size:11px;white-space:nowrap;min-height:32px;min-width:0}
+.bc button.on.o{background:#2e7d32;color:#fff;border-color:#2e7d32}.bc button.on.n{background:#c62828;color:#fff;border-color:#c62828}
+.phb{margin-top:8px;display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}.phb img{height:64px;border-radius:6px}.phb.need{color:#c62828;font-weight:600}.bc.cm{border-color:var(--pr);border-width:2px}.phb button{margin:0}
+.okc{display:grid;gap:4px;min-width:0}.okc input{margin:0;padding:6px 2px;text-align:center;min-height:34px;font-size:13px}
+.ob select{padding:6px 2px;min-height:36px;font-size:13px;min-width:0;text-overflow:ellipsis}
+th,td{border:1px solid var(--bd);padding:5px 6px;text-align:center}
+td.l{text-align:left}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.ph h2{margin:0}.ph button{width:auto;padding:8px 16px}
+.tt{position:fixed;inset:auto 12px calc(80px + env(safe-area-inset-bottom,0px)) 12px;margin:0;width:auto;border:0;background:var(--tx);color:var(--bg);padding:12px;border-radius:10px;text-align:center}
+.pt{display:none}
+.foot{text-align:center}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body.pr{padding:0}
+ body.pr .top,body.pr .bnav,body.pr main>p,.dn,body.pr .view>*:not(.tp){display:none}
+ body.pr{background:#fff;color:#000}
+ body.pr .tp{border:0;padding:0}
+ body.pr .ph button,body.pr summary{display:none}
+ body.pr .pt{display:block;margin-bottom:6px}
+ body.pr th,body.pr td{border-color:#000;color:#000}
+ body.pr table{min-width:0!important}
+}
+.dn{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:99;animation:dnf .2s}.dn[hidden]{display:none}.dn>div{background:var(--cd,#fff);color:var(--tx,#111);border-radius:16px;padding:22px 28px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px}.dn b{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:#2e7d32;color:#fff;font-size:38px;margin:0 auto 10px;animation:dnp .35s}.dn p{margin:0;font-weight:600}@keyframes dnf{from{opacity:0}}@keyframes dnp{from{transform:scale(.3)}}
+.flt{margin:0 0 10px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--fi)}.flt input[type=search]{width:100%;margin:0 0 6px}.flt .g{margin:0}.flt .f{margin-bottom:4px}.fr{display:flex;justify-content:space-between;align-items:center;gap:8px}.fr button{padding:6px 12px;font-size:13px;min-height:32px;margin:0}
+.gl{color:var(--pk);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.pfi{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--wab,#fff4e0);color:var(--wa,#b96d10);font-size:11px;font-weight:700;vertical-align:1px}
+</style></head>
+<body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div></header>
+<main>
+
+
+
+<div class="view" id="v21">
+<div class="sts" id="st"></div>
+
+<div class="cd"><h2><span class="num">1</span>New material entry</h2>
+<div id="gsel"><label class="f">Select GRN <span class="pfi">Pending for inspection</span><select id="gs" onchange="gpick()"></select></label>
+<div id="gex" hidden><label class="f" id="ghtl">Heat No. / T.C. No. (optional)<input id="ght"></label><label class="f">Check By<select id="gcb"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option></select></label><button class="p" onclick="gsave()">Save Entry</button></div>
+<p class="mu" id="gnote" style="margin:8px 0 0"></p></div>
+<div id="mf" hidden>
+<div class="sec first">Part details</div>
+<div class="g">
+<label class="f">Date<input type="date" id="d"></label>
+<label class="f">Part Name<select id="part" onchange="ap()"></select></label></div>
+<div class="g"><label class="f">Material Grade<input id="gr"></label><label class="f">Required Size (mm)<input id="rs"><select id="rss" style="display:none" onchange="ap(1)"></select></label></div>
+<label class="f">Size Observed (mm)<input id="so"></label>
+<div class="sec">Quantity</div>
+<div class="qg"><span></span><span>Nos. (Bags)</span><span>Weight (Kg)</span>
+<b>Order</b><input type="number" id="on" min="0" inputmode="decimal" aria-label="Order Nos"><input type="number" id="ow" min="0" inputmode="decimal" aria-label="Order Weight">
+<b>Received</b><input type="number" id="rn" min="0" inputmode="decimal" aria-label="Received Nos"><input type="number" id="rw" min="0" inputmode="decimal" aria-label="Received Weight"></div>
+<div class="sec">Supplier &amp; documents</div>
+<label class="f">GRN No. (from Childpart app)<input id="grn" placeholder="e.g. GRN-0046" autocapitalize="characters"></label>
+<label class="f">Supplier<input id="sup"><select id="sups" style="display:none"></select></label>
+<div class="g">
+<label class="f">P.O. No.<input id="po"></label>
+<label class="f">Challan No.<input id="ch"></label></div>
+<label class="f">Heat No. / T.C. No.<input id="ht"></label>
+<div class="sec">Check</div>
+<div class="g">
+<label class="f">Appearance<select id="ap"></select></label>
+<label class="f">Check By<select id="cb"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option></select></label></div>
+<button class="p" id="sv" onclick="add()">Save Entry</button><button id="ce" onclick="cedit()" style="display:none;width:100%;margin-top:8px">Cancel Edit</button></div></div>
+
+<div id="sum" hidden></div>
+<div class="cd"><h2><span class="num">2</span>Received material</h2><div class="flt"><input id="fq" type="search" placeholder="🔍 Search supplier, challan, PO, part, heat no." oninput="draw()"><div class="g"><label class="f">From<input type="date" id="ff" onchange="draw()"></label><label class="f">To<input type="date" id="ft" onchange="draw()"></label></div><div class="fr"><span class="mu" id="fcn"></span><button type="button" onclick="fclr()">Clear</button></div></div><div id="list"></div></div>
+
+<div class="cd" id="repcd"><div class="ph"><h2>F-QA-21 Report</h2><button onclick="pr('repcd')">Print</button></div>
+<div class="pt"><b>RAW MATERIAL INSPECTION REPORT</b> · KJS Technocrats Industries · Fmt No: F-QA-21 · Rev. No. 00 · Eff. Date 01.04.2019</div>
+<details style="margin:0"><summary>Show report table</summary><div class="sc" style="margin-top:10px"><table id="rt"></table></div></details></div>
+</div>
+<div class="view" id="v02" hidden>
+<div class="cd"><h2><span class="num">1</span>Select material</h2>
+<label class="f">GRN lot (pending inspection)<select id="lot" onchange="ld()"></select></label>
+<div id="q2f" hidden>
+<div class="sec">Report details</div>
+<div class="g"><label class="f">Date<input type="date" id="q_d"></label><label class="f">Part Name<input id="q_p" readonly></label></div>
+<div class="g"><label class="f">GRN No.<input id="q_grn" readonly></label><label class="f">Vendor Name<input id="q_v"></label></div>
+<div class="g"><label class="f">Invoice / Challan No.<input id="q_c"></label><label class="f">P.O. No.<input id="q_po"></label></div>
+<label class="f">Material Grade<input id="q_g"></label>
+<div class="g"><label class="f">Operation<input id="q_o"></label><label class="f" id="q_drl">Drg. No.<input id="q_dr"></label></div>
+<div class="sec">Observations</div>
+<label class="f">Sample Size<select id="q_s" onchange="rp()"><option value="5">5 Pieces</option><option value="10">10 Pieces</option><option value="32">32 Pieces</option><option value="40">40 Pieces</option></select></label>
+<div id="prm"></div>
+<div class="sec">Result</div>
+<div class="g"><label class="f">Qty. Received (<span class="qu"></span>)<input type="number" id="q_qr" min="0"></label><label class="f">Qty. Accepted (<span class="qu"></span>)<input type="number" id="q_qa" min="0"></label></div>
+<div class="g"><label class="f">Qty. for Rework (<span class="qu"></span>)<input type="number" id="q_qw" min="0"></label><label class="f">Qty. Rejected (<span class="qu"></span>)<input type="number" id="q_qj" min="0"></label></div>
+<label class="f">Qty. Short / Not Received (<span class="qu"></span>)<input type="number" id="q_qs" min="0"></label>
+<div id="qbal" class="qbal"></div>
+<label class="f">Conclusion<input id="q_cn"></label>
+<label class="f">Reviewed By<select id="q_rb"></select></label>
+<button class="p" onclick="sq()">Save Report</button></div></div>
+<div class="cd"><h2><span class="num">2</span>Saved reports</h2><div class="flt"><input id="gq" type="search" placeholder="🔍 Search part, vendor, challan, PO" oninput="draw2()"><div class="g"><label class="f">From<input type="date" id="gf" onchange="draw2()"></label><label class="f">To<input type="date" id="gt" onchange="draw2()"></label></div><div class="fr"><span class="mu" id="gcn"></span><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div></div><div id="ql"></div></div>
+<div class="cd" id="r02" hidden><div class="ph"><h2>F-QA-02 Report</h2><button onclick="pr('r02')">Print</button></div><div id="rbody"></div></div>
+</div>
+<p class="mu foot">Data is saved only in this phone / browser for now.</p>
+</main>
+<nav class="bnav"><button data-v="v21" class="on" onclick="nav('v21')"><i>▦</i>Raw Material</button><button data-v="v02" onclick="nav('v02')"><i>✓</i>Incoming Inspection</button></nav>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="dn" class="dn" hidden onclick="this.hidden=true"><div><b>✓</b><p>Done</p><p class="mu" id="dnt" style="font-weight:400;margin-top:4px"></p></div></div>
+<div id="tt" class="tt" popover="manual"></div>
+
+<script>
+const A='Black Spot, Thread Damage & No Hole Block Pcs. Not Allowed',V='Digital Vernier Caliper',D='Visual',N='Nickle Chrome',T='Thread Ring Gauge';
+const W='SS WIRE 304',GM='Gauge / Digital Vernier Caliper';
+const RW=[["Diameter","Ø17.70~18.50",V],["Thickness","2.60~3.60",V],["I.D.","Ø9.90~10.20",V],["Appearance",A,D]],NN=[["Wings Dimension","32±1",GM,'btn'],["Length","15.70~16.30",GM,'btn'],["Thread","1/2\" BSP",GM,'btn'],["Back Bore I.D.","11.50~12.70",GM,'btn'],["Material","NYLON6 GF15","Material Test Certificate",'ok'],["Appearance","No Flash, No Marks",D]];
+const IN6=[["Outer Diameter","9.10~9.80",V,'okv'],["Inner Diameter","7.10~7.80",V,'okv'],["Wall Thickness","≥0.95",V,'okv'],["Length","17.50~18.00",V,'okv'],["Disc Thickness","≥0.80",V,'okv'],["Material","Brass","Material Test Certificate",'ok'],["Appearance",A,D]];
+const P={
+"BRASS INSERT 8.30MM":[["Diameter","Ø5.50~6.00",V],["Length","17.00~18.00",V],["O.D.","Ø8.10~8.50",V],["Appearance",A,D]],
+"Brass Insert 9.30MM":IN6,
+"Brass Insert 9.60mm":IN6,
+"Brass Nut":[["Across Flat","22.20~22.70",V],["Thickness","10.70~11.30",V],["Back Bore I.D.","Ø11.50~12.30",V],["Thread","1/2\" BSP","Thread Plug Gauge"],["Plating",N,D],["Appearance",A,D]],
+"Nylon Nut 16mm":NN,
+"Nylon Nut 19mm":NN,
+"SS WIRE 304":[["Diameter","Ø0.15mm","Micrometer / Digital Vernier Caliper"],["Material Grade","S.S. 304","As Per Material Test Certificate"],["Appearance","No Bend & No Rusty",D]],
+"Nipple 38mm":[["Diameter","Ø8.10~8.40",V],["Length","38±0.3",V],["Thread","M10x1-6g",T],["Plating",N,D],["I.D.","Ø6.20~6.60",V],["Appearance",A,D]],
+"Nipple 30mm":[["Diameter","Ø8.10~8.40",V],["Length","29.70~30.30",V],["Thread","M10x1-6g",T],["Plating",N,D],["I.D.","Ø6.20~6.60",V],["Appearance",A,D]],
+"Rubber Washer 16mm":RW,
+"Rubber Washer 19mm":RW,
+};
+const CS=['12.50','12.80','13.20','13.50','13.80','14.20','14.50','14.80'],TP='Tolerance pending',cap=s=>'SS CAP '+s+' ID';
+const CK={'12.50':{od:'Ø13.15~13.50',id:'Ø12.50~12.80',l:'16.50~18.20'},'14.50':{od:'Ø15.10~15.60',id:'Ø14.40~14.90',l:'16.50~18.00'}};
+CS.forEach(s=>{const k=CK[s]||{};P[cap(s)]=[["Back Bore I.D.",k.bb||TP,GM,'okv'],["O.D.",k.od||TP,GM,'okv'],["I.D.",k.id||'Ø'+s+' ('+TP+')',GM,'okv'],["Length",k.l||'17.00 ('+TP+')',GM,'okv'],["Thickness",k.t||TP,GM,'okv'],["Material","Stainless Steel","Material Test Certificate",'ok'],["Appearance",A,D]]});
+const GRP={'BRASS INSERT':{'8.30':'BRASS INSERT 8.30MM','9.30':'Brass Insert 9.30MM','9.60':'Brass Insert 9.60mm'},'SS CAP':Object.fromEntries(CS.map(s=>[s,cap(s)]))};
+const GOF={};for(const g in GRP)for(const s in GRP[g])GOF[GRP[g][s]]=[g,s];
+const dnm=p=>GOF[p]?GOF[p][0]:p;
+const cp=()=>{const g=GRP[$('#part').value];return g?(g[$('#rss').value]||Object.values(g)[0]):$('#part').value};
+const PO=Object.keys(P),pord=(a,b)=>(PO.indexOf(a)+1||99)-(PO.indexOf(b)+1||99);
+const SMP={'BRASS INSERT 8.30MM':40,'Brass Insert 9.30MM':40,'Brass Insert 9.60mm':40,'Brass Nut':40,'Nylon Nut 16mm':40,'Nylon Nut 19mm':40};
+const DRG={'Nylon Nut 16mm':'NN16','Nylon Nut 19mm':'NN19','BRASS INSERT 8.30MM':'INSERT 8.3','Brass Insert 9.30MM':'INSERT 9.3','Brass Insert 9.60mm':'INSERT 9.6'};
+const GRD={'SS WIRE 304':'SS304','Nylon Nut 16mm':'NYLON6 GF15','Nylon Nut 19mm':'NYLON6 GF15','BRASS INSERT 8.30MM':'Brass','Brass Insert 9.30MM':'Brass','Brass Insert 9.60mm':'Brass'};
+const normG=s=>{s=String(s||'').trim().toUpperCase();const m=s.match(/^(?:GRN)?[-\s]*0*(\d+)$/);return m?'GRN-'+m[1].padStart(4,'0'):s};
+const lk=r=>(r.grn||'')+'|'+r.part;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let GRNS=[],GRN_AT='';try{const c=JSON.parse(localStorage.getItem('kjs_grns')||'null');if(c){GRNS=c.g;GRN_AT=c.at}}catch(e){}
+const gfree=()=>GRNS.slice().reverse().filter(x=>!R.some(r=>r.grn===x.g&&r.part===x.p));
+function gfill(){const s=$('#gs'),L=gfree(),v=s.value;s.innerHTML=`<option value="">${L.length?'Select GRN ('+L.length+' pending)':'No GRN pending'}</option>`+L.map(x=>`<option value="${esc(x.g+'|'+x.p)}">${esc(x.g)} · ${esc(dnm(x.p))}${GOF[x.p]?' '+GOF[x.p][1]:''} · ${(+x.q).toLocaleString('en-IN')} ${x.u} · ${esc(x.v)}</option>`).join('');s.value=L.some(x=>x.g+'|'+x.p===v)?v:'';gpick();$('#gnote').innerHTML=(GRN_AT?'GRN list from Childpart sheet · updated '+esc(GRN_AT):'Loading GRN list from Childpart sheet…')+' · <a href="#" onclick="load(1);return false">Refresh</a>'}
+const gcur=()=>GRNS.find(x=>x.g+'|'+x.p===$('#gs').value);
+function gpick(){const x=gcur();$('#gex').hidden=!x;if(x){$('#ghtl').style.display=x.p===W?'':'none';$('#ght').value=''}}
+function gsave(){const x=gcur();if(!x)return alert('Please select GRN');if(!$('#gcb').value)return alert('Please select Check By');
+ if(R.some(r=>r.grn===x.g&&r.part===x.p))return alert(x.g+' is already saved');
+ const kg=x.u==='KG',e={id:Date.now(),sn:Math.max(28,...R.map(r=>r.sn||0))+1,grn:x.g,date:x.d,part:x.p,gr:GRD[x.p]||'',rs:RSZ[x.p]||'',so:'',on:kg?0:x.oq,ow:kg?x.oq:0,rn:kg?0:x.q,rw:kg?x.q:0,sup:x.v,po:x.po,ch:x.i,ap:'',ht:x.p===W?$('#ght').value.trim():'',by:$('#gcb').value,st:'Pending'};
+ R.push(e);save();$('#gs').value='';$('#gcb').value='';draw();done(x.g+' saved · opening inspection');insp(e.id)}
+let dnT;function done(t){const d=$('#dn');$('#dnt').textContent=t||'';d.hidden=false;clearTimeout(dnT);dnT=setTimeout(()=>d.hidden=true,1000)}
+const RP='Hold the material and inform the supplier. Send back the material to supplier or segregate the material.';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const apr=p=>P[p].find(x=>x[0]==='Appearance')[1];
+const fd=d=>d?d.split('-').reverse().join('.'):'';
+const nv=x=>x||x===0?x:'';
+let R=[],cur=null;
+try{R=JSON.parse(localStorage.getItem('kjs_rcv')||'[]')}catch(e){}
+R.forEach(r=>{if(r.rn===undefined){r.rn=r.qty||0;r.on=0;r.ow=0;r.rw=0;r.po=r.po||'';r.ch=r.ref||'';r.ht=r.ht||''}});
+const save=()=>{try{localStorage.setItem('kjs_rcv',JSON.stringify(R))}catch(e){}track()};
+const SEED=[
+["2026-06-23","SS304L",1000,1009.51,"Bansal Wire","PO250035","1708","1707"],
+["2026-06-30","SS304L",1000,1006.66,"Bansal Wire","PO250035","1859","1858"],
+["2026-07-16","SS304L",1250,1215.61,"Bansal Wire","PO2610","2227","2226"],
+["2026-07-22","SS304L",1250,1218.55,"Bansal Wire","PO2610","2383","2382"],
+["2026-07-27","SS304L",1050,1011.72,"Bansal Wire","PO2610","2539","2538"],
+["2026-08-05","SS304L",350,337.75,"Bansal Wire","PO2610","2782","2781"],
+["2026-08-21","SS304L",1020,1012.37,"Bansal Wire","PO2610","3126","3127"],
+["2026-08-28","SS304L",420,411,"Bansal Wire","PO2610","3311","3310"],
+["2026-09-01","SS304L",540,537,"Bansal Wire","PO2610","3407","3406"],
+["2026-09-04","SS304L",810,809,"Bansal Wire","PO2610","3466","3465"],
+["2026-09-28","SS304L",1126.75,1030,"Bansal Wire","PO2610","6354","1448"],
+["2026-10-14","AISI 304L",1390.6,1390.6,"Kei Industries","PO2611","8200SOR600127","27348"]];
+const seedR=()=>SEED.map((x,i)=>({id:2026000001+i,sn:29+i,date:x[0],part:W,gr:x[1],rs:'0.15mm',so:'0.15mm',on:0,ow:x[2],rn:0,rw:x[3],sup:x[4],po:x[5],ch:x[6],ap:'All OK',ht:x[7],by:'Gurdeep',st:'Pending'}));
+let mx=Math.max(28,...R.map(r=>r.sn||0));R.forEach(r=>{if(!r.sn)r.sn=++mx});
+
+const HIDE=['Rubber Washer 16mm','Rubber Washer 19mm','Nipple 38mm','Nipple 30mm'];
+$('#part').innerHTML=[...new Set(Object.keys(P).filter(p=>!HIDE.includes(p)).map(dnm))].map(p=>`<option>${p}</option>`).join('');
+const BR=['BHAGWATI BRASS','D M BRASS EXTRUSION'];
+const SUP={'SS WIRE 304':['KEI INDUSTRIES','BANSAL WIRE','AMBICA STEELS INDIA PVT. LTD.'],'Nipple 38mm':BR,'Nipple 30mm':BR,
+ 'Brass Nut':['BHAGWATI BRASS','ANAND BRASS','D M BRASS EXTRUSION','SHREE HARI BRASS INDUSTRIES','PARAS INDUSTRIES'],
+ 'Rubber Washer 16mm':['PARAS INDUSTRIES','KJS ELASTOMERS'].concat(BR),'Rubber Washer 19mm':['PARAS INDUSTRIES','KJS ELASTOMERS'].concat(BR),
+ 'Brass Insert 9.30MM':['MANORATH INDUSTRIES','BHAGWATI BRASS','D M BRASS EXTRUSION','SINGH PLASTICISERS AND RESINS (INDIA) PVT. LTD.'],
+ 'Brass Insert 9.60mm':['MANORATH INDUSTRIES','BHAGWATI BRASS','D M BRASS EXTRUSION','SINGH PLASTICISERS AND RESINS (INDIA) PVT. LTD.'],
+ 'BRASS INSERT 8.30MM':['MANORATH INDUSTRIES','BHAGWATI BRASS','D M BRASS EXTRUSION','SINGH PLASTICISERS AND RESINS (INDIA) PVT. LTD.'],
+ 'SS CAP 14.5 ID':['BHAGWATI BRASS','KJS ELASTOMERS','H.R. ENTERPRISES'],'Cap 12mm':['BHAGWATI BRASS','KJS ELASTOMERS','H.R. ENTERPRISES'],
+ 'Nylon Nut 16mm':['PARAS INDUSTRIES','TRIJAL PLASTIC'],'Nylon Nut 19mm':['PARAS INDUSTRIES']};
+const RSZ={'Nipple 38mm':'38mm','Nipple 30mm':'30mm','Rubber Washer 16mm':'16mm','Rubber Washer 19mm':'19mm','Brass Insert 9.30MM':'9.3mm','Brass Insert 9.60mm':'9.6mm','BRASS INSERT 8.30MM':'8.3mm','SS CAP 14.5 ID':'14.5mm','Cap 12mm':'12mm','SS WIRE 304':'0.15mm','Nylon Nut 16mm':'16mm','Nylon Nut 19mm':'19mm'};
+CS.forEach(s=>{SUP[cap(s)]=['BHAGWATI BRASS','KJS ELASTOMERS','H.R. ENTERPRISES'];RSZ[cap(s)]=s+'mm'});
+const OLDP={'SS Wire':W,'Hex Nut':'Brass Nut','Inner 9.3mm':'Brass Insert 9.30MM','Inner 9.6mm':'Brass Insert 9.60mm','Inner 8.3mm':'BRASS INSERT 8.30MM','Cap 14.5mm':'SS CAP 14.50 ID','SS CAP 14.5 ID':'SS CAP 14.50 ID','Cap 12mm':'SS CAP 12.50 ID','Rubber Washer':'Rubber Washer 16mm','Nylon Nut':'Nylon Nut 16mm'};
+const OLDS={'Kei Industries':'KEI INDUSTRIES','KEI Industries Limited':'KEI INDUSTRIES','Bansal Wire':'BANSAL WIRE','Bansal Wire Industries Ltd.':'BANSAL WIRE','Bhagwati Brass Products':'BHAGWATI BRASS','K.J.S. Elastomers':'KJS ELASTOMERS','Ambica Steels India Pvt. Ltd.':'AMBICA STEELS INDIA PVT. LTD.'};
+const fixS=x=>OLDS[x]||(x&&/[a-z]/.test(x)&&Object.values(SUP).flat().find(v=>v.toLowerCase()===x.toLowerCase()))||x;
+let mg=0;R.forEach(r=>{const p=OLDP[r.part]||r.part,u=fixS(r.sup);if(p!==r.part||u!==r.sup){r.part=p;r.sup=u;mg=1}});if(mg)save();
+const apo=p=>p===W?['Rusty','Bend']:/^Nylon Nut/.test(p)?['Flash','Marks']:['Black Spot','Thread Damage','Hole Block Pcs.'];
+function ap(keep){const g=GRP[$('#part').value],rs=$('#rss');if(!keep){rs.innerHTML=g?'<option value="">Select size</option>'+Object.keys(g).map(s=>`<option value="${s}">${s} mm</option>`).join(''):''}rs.style.display=g?'':'none';$('#rs').style.display=g?'none':'';const cur=cp(),sv=$('#sups').value,av=$('#ap').value;const w=cur===W,sz=RSZ[cur];[['#gr',GRD[cur]||''],['#rs',sz]].forEach(([s,v])=>{const e=$(s);if(v){e.value=v;e.readOnly=true}else{if(e.readOnly)e.value='';e.readOnly=false}});const sl=SUP[cur];$('#sup').style.display=sl?'none':'';$('#sups').style.display=sl?'':'none';$('#sups').innerHTML=sl?'<option value="">Select</option>'+sl.map(o=>`<option>${esc(o)}</option>`).join(''):'';$('#ap').innerHTML='<option value="">Select</option>'+['All OK'].concat(apo(cur)).map(o=>`<option>${o}</option>`).join('');if(keep){if(sv)$('#sups').value=sv;if(av)$('#ap').value=av}}
+$('#d').value=today();ap();
+
+function add(){
+  const g=id=>parseFloat($(id).value)||0;
+  const o=[g('#on'),g('#ow')],r=[g('#rn'),g('#rw')];
+  if([...o,...r].some(v=>v<0))return alert('Quantity cannot be negative');
+  if(!o[0]&&!o[1])return alert('Enter Order Qty (Nos or Weight)');
+  if(!r[0]&&!r[1])return alert('Enter Received Qty (Nos or Weight)');
+  const grn=normG($('#grn').value);if(!grn)return alert('Please enter GRN No.');$('#grn').value=grn;
+  {const d=R.find(x=>x.id!==ed&&x.grn===grn&&x.part===cp());if(d)return alert(grn+' · '+dnm(cp())+' is already saved as S.No '+d.sn+'. Use Edit to change it.')}
+  if(GRP[$('#part').value]&&!$('#rss').value)return alert('Please select Required Size');
+  if(SUP[cp()]&&!$('#sups').value)return alert('Please select Supplier');
+  if(!$('#ap').value&&!$('#grn').value.trim())return alert('Please select Appearance');
+  if(!$('#cb').value)return alert('Please select Check By');
+  {const c=$('#ch').value.trim().toLowerCase(),s=(SUP[cp()]?$('#sups').value:$('#sup').value).trim().toLowerCase(),d=c&&R.find(x=>x.id!==ed&&x.part===cp()&&(x.ch||'').trim().toLowerCase()===c&&(x.sup||'').trim().toLowerCase()===s);if(d&&!confirm('Challan '+$('#ch').value+' from this supplier is already saved (S.No '+d.sn+'). Save again?'))return}
+  const e={id:Date.now(),sn:Math.max(28,...R.map(r=>r.sn||0))+1,gr:$('#gr').value.trim(),rs:$('#rs').value.trim(),so:$('#so').value.trim(),date:$('#d').value,part:cp(),on:o[0],ow:o[1],rn:r[0],rw:r[1],sup:(SUP[cp()]?$('#sups').value:$('#sup').value.trim()),po:$('#po').value.trim(),ch:$('#ch').value.trim(),ap:$('#ap').value,ht:$('#ht').value.trim(),by:$('#cb').value,grn,st:'Pending'};
+  const x=ed&&R.find(r=>r.id===ed);if(x){e.id=x.id;e.sn=x.sn;e.st=x.st;if(x.insp)e.insp=x.insp;Object.assign(x,e)}else R.push(e);
+  done(x?'Entry S.No '+x.sn+' updated':'Entry S.No '+e.sn+' saved');cedit(1);save();['#on','#ow','#rn','#rw','#ch','#ht','#po','#gr','#rs','#so','#grn'].forEach(s=>$(s).value='');ap();draw();
+}
+window.alert=m=>{const t=$('#tt');try{t.hidePopover()}catch(e){}t.textContent=m;try{t.showPopover()}catch(e){}clearTimeout(window._t);window._t=setTimeout(()=>{try{t.hidePopover()}catch(e){}},2500)};
+let dq=null,ed=null;
+function edit(id){const r=R.find(x=>x.id===id);if(!r)return;ed=id;$('#mf').hidden=false;$('#gsel').hidden=true;$('#d').value=r.date||'';if(GOF[r.part]){$('#part').value=GOF[r.part][0];ap();$('#rss').value=GOF[r.part][1];ap(1)}else{$('#part').value=r.part;ap()}
+ const v={'#grn':r.grn||'','#cb':r.by,'#so':r.so,'#on':r.on||'','#ow':r.ow||'','#rn':r.rn||'','#rw':r.rw||'','#po':r.po,'#ch':r.ch,'#ht':r.ht,'#ap':r.ap};if(!$('#gr').readOnly)v['#gr']=r.gr;if(!$('#rs').readOnly)v['#rs']=r.rs;if(SUP[r.part]){if(r.sup&&!SUP[r.part].includes(r.sup))$('#sups').insertAdjacentHTML('beforeend',`<option>${esc(r.sup)}</option>`);v['#sups']=r.sup}else v['#sup']=r.sup;
+ for(const k in v)$(k).value=v[k]==null?'':v[k];
+ $('#sv').textContent='Update Entry (S.No '+r.sn+')';$('#ce').style.display='';$('#part').scrollIntoView({block:'center'})}
+function cedit(keep){ed=null;$('#mf').hidden=true;$('#gsel').hidden=false;$('#sv').textContent='Save Entry';$('#ce').style.display='none';if(!keep){['#on','#ow','#rn','#rw','#ch','#ht','#po','#gr','#rs','#so','#grn'].forEach(s=>$(s).value='');ap()}}const op=new Set();
+$('#list').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.p!==undefined)d.open?op.add(d.dataset.p):op.delete(d.dataset.p)},true);
+function del(id){if(dq!==id){dq=id;draw();setTimeout(()=>{if(dq===id){dq=null;draw()}},4000);return}if(ed===id)cedit();R=R.filter(r=>r.id!=id);Q=Q.filter(q=>q.lot!=id);saveQ();dq=null;save();draw();}
+function bal(r){const a=[],n=r.on-r.rn,w=r.ow-r.rw;if(n>0)a.push(n+' Nos');if(w>0)a.push(+w.toFixed(3)+' Kg');return a.length?'Balance to receive: '+a.join(' + '):''}
+function lrow(r,pt){return `<div class="lr"><div><b>S.No ${r.sn}</b>${r.grn?` · <a class="gl" href="#" onclick="insp(${r.id});return false">${esc(r.grn)} ›</a>`:''}${pt?' · '+esc(r.part):''} · ${fd(r.date)}${r.ch?' · Challan '+esc(r.ch):''}<div class="mu">${r.sup?esc(r.sup)+' · ':''}Received ${r.rn} Nos / ${r.rw} Kg · ${esc(r.ap||'')} · ${esc(r.by)}</div></div><span class="bg ${r.st}">${r.st}</span><button onclick="edit(${r.id})">Edit</button><button onclick="del(${r.id})" style="${dq===r.id?'color:var(--ng);border-color:var(--ng)':''}">${dq===r.id?'Confirm delete?':'Delete'}</button></div>`}
+const fv=()=>({q:$('#fq').value.trim().toLowerCase(),f:$('#ff').value,t:$('#ft').value});
+const fon=v=>v.q||v.f||v.t;
+const fm=(v,d,txt)=>(!v.f||d>=v.f)&&(!v.t||d<=v.t)&&(!v.q||txt.toLowerCase().includes(v.q));
+const rtx=r=>[r.grn,r.part,r.sup,r.ch,r.po,r.ht,r.gr,'s.no '+r.sn,r.st,r.by].join(' ');
+function fclr(){['#fq','#ff','#ft'].forEach(s=>$(s).value='');draw()}
+function draw(){if(typeof gfill==='function'&&$('#gs'))gfill();
+  const n=s=>R.filter(r=>r.st===s).length;
+  $('#st').innerHTML=[['Total Lots',R.length],['Pending',n('Pending')],['Accepted',n('Accepted')],['Rejected',n('Rejected')]].map(a=>`<div class="s"><b>${a[1]}</b><span>${a[0]}</span></div>`).join('');
+  const g={};R.forEach(r=>{const x=g[r.part]=g[r.part]||[0,0,0,0];x[0]+=r.on;x[1]+=r.ow;x[2]+=r.rn;x[3]+=r.rw});
+  const ks=Object.keys(g).sort(pord),f=v=>+v.toFixed(3);
+  $('#sum').innerHTML=ks.length?ks.map(k=>{const x=g[k];return `<div class="row"><div>${esc(k)}</div><div><small>Order: ${f(x[0])} Nos / ${f(x[1])} Kg</small><b>Received: ${f(x[2])} Nos / ${f(x[3])} Kg</b></div></div>`}).join(''):'<p class="mu">No entries yet.</p>';
+  const qf=(n,w)=>[n?(+n.toFixed(3)).toLocaleString('en-IN')+' Nos':'',w?(+w.toFixed(3)).toLocaleString('en-IN')+' Kg':''].filter(Boolean).join(' + ')||'0';
+  const fvv=fv(),FR=R.filter(r=>fm(fvv,r.date||'',rtx(r)));$('#fcn').textContent=fon(fvv)?FR.length+' of '+R.length+' lots match':'';
+  const parts=[...new Set(R.map(r=>r.part))].sort(pord);
+  $('#list').innerHTML=fon(fvv)?(FR.length?FR.slice().reverse().map(r=>lrow(r,1)).join(''):'<p class="mu">No lots match.</p>'):parts.length?parts.map(p=>{
+    const L=R.filter(r=>r.part===p),Pn=L.filter(r=>r.st==='Pending'),S=Pn.length?Pn:L;
+    const sk=new Set(),t=S.reduce((a,r)=>{const k=r.grn&&r.po?r.po+'|'+r.part:null;if(!k||!sk.has(k)){a.on+=r.on||0;a.ow+=r.ow||0}if(k)r.po.split(', ').forEach(x=>sk.add(x+'|'+r.part));a.rn+=r.rn||0;a.rw+=r.rw||0;return a},{on:0,ow:0,rn:0,rw:0});
+    const b=S.some(r=>r.grn)?'':bal(t),st=Pn.length?'Pending':(L.some(r=>r.st==='Rejected')?'Rejected':'Accepted');
+    const lq=Q.slice().reverse().find(q=>q.part===p);
+    const btn=Pn.length?[...new Set(Pn.map(lk))].map(k=>{const A=Pn.filter(r=>lk(r)===k);return `<button class="p" onclick="insp(${A[0].id})">Inspect ${A[0].grn?esc(A[0].grn):'old lots ('+A.length+')'}</button>`}).join(''):(lq?`<button onclick="nav('v02');vq(${lq.id})">View Inspection</button>`:'');
+    return `<div class="it"><div class="t"><div><b>${esc(p)}</b><div class="mu">${L.length} lot(s) · ${Pn.length} pending${uq(S.map(r=>r.sup))?' · '+esc(uq(S.map(r=>r.sup))):''}</div><div class="mq"><div><span>Ordered</span>${qf(t.on,t.ow)}</div><div><span>Received</span><b>${qf(t.rn,t.rw)}</b></div></div>${b?`<div class="bal">${b}</div>`:''}</div><span class="bg ${st}">${st}</span></div>${!Pn.length&&st==='Rejected'?`<div class="rj">${RP}</div>`:''}${btn?`<div class="ac">${btn}</div>`:''}<details data-p="${esc(p)}"${op.has(p)?' open':''}><summary>Show ${L.length} lot(s)</summary>${L.slice().reverse().map(r=>lrow(r)).join('')}</details></div>`}).join(''):'<p class="mu">Add a material entry above first.</p>';
+  let h='<tr><th rowspan="2">S.No.</th><th rowspan="2">GRN No.</th><th rowspan="2">DATE</th><th rowspan="2">Material Specification</th><th rowspan="2">Required size (in mm)</th><th rowspan="2">Size Observed (in mm)</th><th colspan="2">Order Qty.</th><th colspan="2">Received Qty.</th><th rowspan="2">SUPPLIER</th><th rowspan="2">P.O. No.</th><th rowspan="2">SUPPLIER CHALLAN NO.</th><th rowspan="2">APPEARANCE<br>(Ident. Tag)</th><th rowspan="2">HEAT NO. / T.C. No.</th><th rowspan="2">Sign.</th></tr><tr><th>In Nos. (Bags)</th><th>Weight (Kgs)</th><th>In Nos. (Bags)</th><th>Weight (Kgs)</th></tr>';
+  h+=FR.map((r,i)=>`<tr><td>${r.sn}</td><td>${esc(r.grn||'')}</td><td>${fd(r.date)}</td><td class="l">${esc(dnm(r.part))}${r.gr?' ('+esc(r.gr)+')':''}</td><td>${esc(r.rs)}</td><td>${esc(r.so)}</td><td>${nv(r.on)}</td><td>${nv(r.ow)}</td><td>${nv(r.rn)}</td><td>${nv(r.rw)}</td><td>${esc(r.sup)}</td><td>${esc(r.po)}</td><td>${esc(r.ch)}</td><td class="l">${esc(r.ap||apr(r.part))}</td><td>${esc(r.ht)}</td><td>${esc(r.insp&&r.insp.by||r.by)}</td></tr>`).join('');
+  $('#rt').innerHTML=h;
+}
+function pr(id){const e=document.getElementById(id);e.querySelectorAll('details').forEach(x=>x.open=true);e.classList.add('tp');document.body.classList.add('pr');window.print();setTimeout(()=>{document.body.classList.remove('pr');e.classList.remove('tp')},500)}
+let Q=[];try{Q=JSON.parse(localStorage.getItem('kjs_q02')||'[]')}catch(e){}
+{let m=0;Q.forEach(q=>{if(OLDP[q.part]){q.part=OLDP[q.part];m=1}});if(m)try{localStorage.setItem('kjs_q02',JSON.stringify(Q))}catch(e){}}
+const cacheQ=()=>{const P=new Set(OUT.filter(o=>o.k==='Q').map(o=>String(o.id)));localStorage.setItem('kjs_q02',JSON.stringify(Q.map(q=>P.has(String(q.id))?q:strip(q))))};
+const saveQ=()=>{track();try{cacheQ();return true}catch(e){alert('Phone storage is full. Report not saved. Connect to internet so reports can upload, then try again.');return false}};
+let cl=null,ob={},rm=[],xq=null,ph={},phi=null,rnd={};
+const NO=['Gurdeep','Pooja','Rakesh Sharma'].map(n=>`<option>${n}</option>`).join('');
+['q_rb'].forEach(i=>$('#'+i).innerHTML='<option value="">Select</option>'+NO);
+function nav(v){['v21','v02'].forEach(x=>$('#'+x).hidden=x!==v);document.querySelectorAll('.bnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='v02')draw2();window.scrollTo(0,0)}
+const ns=()=>{const v=parseInt($('#q_s').value);return [10,32,40].includes(v)?v:5};
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function okc(t,k,j){const v=ob[k]||'',av=v&&v!=='OK'&&v!=='Not OK',o=[['OK','OK'],['Not OK','Not OK']].concat(t==='okv'?[['AV','Value']]:[]);
+ return `<div class="okc"><select data-m="${k}"${av?' hidden':''}><option value="" hidden>${j+1}</option>${o.map(([a,b])=>`<option value="${a}"${(av?'AV':v)===a?' selected':''}>${b}</option>`).join('')}</select><input data-k="${k}" placeholder="${j+1}" inputmode="decimal" value="${av?esc(v):''}"${av?'':' hidden'}></div>`}
+const isr=k=>{const [i,j]=k.split('_');return (rnd[i]||[]).includes(+j)};
+function btc(k,j){const v=ob[k]||'',r=isr(k);return `<div class="bc${r?' cm':''}"><i>${r?'📷':''}${j+1}</i><button type="button" data-b="${k}" data-v="OK" class="o${v==='OK'?' on':''}">OK</button><button type="button" data-b="${k}" data-v="Not OK" class="n${v==='Not OK'?' on':''}">Not OK</button></div>`}
+const phh=i=>(rnd[i]||[]).map(j=>{const k=i+'_'+j;return `<div class="phb${ph[k]?'':' need'}">${ph[k]?`<img src="${ph[k].u}" alt="Photo"><span>Piece ${j+1} · ${esc(ph[k].t)}</span><button type="button" data-cp="${k}">Retake</button>`:`📷 Piece ${j+1}: live photo required <button type="button" data-cp="${k}">Take photo</button>`}</div>`}).join('');
+function pick(){const n=ns();P[cl.part].forEach((x,i)=>{if(x[3]!=='btn')return;const a=rnd[i];if(a&&a.every(j=>j<n))return;const s=new Set();while(s.size<Math.min(2,n))s.add(Math.floor(Math.random()*n));rnd[i]=[...s].sort((a,b)=>a-b)})}
+function cam(i){phi=i;const c=$('#cam');c.value='';c.click()}
+function ldi(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u})}
+$('#cam').addEventListener('change',async e=>{const f=e.target.files[0],k=phi;if(!f||k==null)return;
+ if(Date.now()-f.lastModified>3*60*1000)return alert('Old photo not allowed. Take a live photo with the camera.');
+ let im;try{im=await ldi(f)}catch(x){return alert('Could not read the photo. Try again.')}
+ const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+ const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+ const t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ const fs=Math.max(14,Math.round(c.width/34));x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-fs*2.6,c.width,fs*2.6);x.fillStyle='#fff';x.font=`600 ${fs}px sans-serif`;
+ x.fillText(t,fs*.5,c.height-fs*1.5);x.fillText(`${cl.part} · ${P[cl.part][k.split('_')[0]][0]} · Piece ${+k.split('_')[1]+1}`,fs*.5,c.height-fs*.4);
+ ph[k]={u:c.toDataURL('image/jpeg',.55),t};rp()});
+$('#prm').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;ob[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));if(isr(k)&&!ph[k])cam(k);return}
+ const c=e.target.closest('[data-cp]');if(c)cam(c.dataset.cp)});
+function rp(){
+  const n=ns();pick();
+  $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]==='btn'?' bt':''}">${Array.from({length:n},(_,j)=>x[3]==='btn'?btc(i+'_'+j,j):x[3]?okc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${x[3]==='btn'?phh(i):''}<input data-r="${i}" placeholder="Remarks" value="${esc(rm[i])}"></div>`).join('');
+}
+$('#prm').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.k&&t.previousElementSibling&&t.previousElementSibling.dataset.m!==undefined&&!t.value.trim()){t.hidden=true;const sl=t.previousElementSibling;sl.hidden=false;sl.value='';ob[t.dataset.k]=''}});
+$('#prm').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const k=t.dataset.m,inp=t.nextElementSibling;if(t.value==='AV'){t.hidden=true;inp.hidden=false;ob[k]=inp.value;inp.focus()}else ob[k]=t.value;return}if(t.dataset.k)ob[t.dataset.k]=t.value;if(t.dataset.r)rm[t.dataset.r]=t.value});
+const uq=a=>[...new Set(a.filter(Boolean))].join(', ');
+const pend=k=>R.filter(r=>r.st==='Pending'&&lk(r)===k);
+function ld(){
+  const k=$('#lot').value,L=k?pend(k):[];
+  if(!L.length){$('#q2f').hidden=true;return}
+  const p=L[0].part;
+  const rn=L.reduce((a,r)=>a+(r.rn||0),0),rw=L.reduce((a,r)=>a+(r.rw||0),0),u=rn?'Nos':'Kg';
+  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};
+  const g=P[p].find(x=>x[0]==='Material Grade'),wi=p===W;
+  if(wi){const di=P[p].findIndex(x=>x[0]==='Diameter');const gi=P[p].findIndex(x=>x[0]==='Material Grade');for(let j=0;j<10;j++){ob[di+'_'+j]='0.15mm';if(gi>=0)ob[gi+'_'+j]='SS304'}}
+  const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||5),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
+  for(const k in set)$('#'+k).value=set[k];
+  $('#q_g').readOnly=!!GRD[p];
+  $('#q_drl').style.display=wi?'none':'';$('#q_dr').readOnly=!!DRG[p];
+  document.querySelectorAll('.qu').forEach(e=>e.textContent=u);
+  $('#q2f').hidden=false;rp();qb();
+}
+function draw2(){
+  const s=$('#lot').value,PR=R.filter(r=>r.st==='Pending').sort((a,b)=>pord(a.part,b.part)||String(a.grn||'').localeCompare(String(b.grn||''))),ps=[...new Set(PR.map(lk))];
+  $('#lot').innerHTML='<option value="">Select GRN lot</option>'+ps.map(k=>{const L=pend(k),p=L[0].part,G=L[0].grn,n=L.reduce((a,r)=>a+(r.rn||0),0),w=L.reduce((a,r)=>a+(r.rw||0),0);return `<option value="${esc(k)}">${G?esc(G):'Old lots'} · ${esc(p)} · ${[n?(+n.toFixed(3)).toLocaleString('en-IN')+' Nos':'',w?(+w.toFixed(3)).toLocaleString('en-IN')+' Kg':''].filter(Boolean).join(' + ')} · ${L.length} lot(s)</option>`}).join('');
+  $('#lot').value=s;
+  const gv={q:$('#gq').value.trim().toLowerCase(),f:$('#gf').value,t:$('#gt').value},FQ=Q.filter(q=>fm(gv,q.date||'',[q.grn,q.part,q.vendor,q.ch,q.po,q.st,q.rb].join(' ')));$('#gcn').textContent=fon(gv)?FQ.length+' of '+Q.length+' reports match':'';
+  $('#ql').innerHTML=!FQ.length&&Q.length?'<p class="mu">No reports match.</p>':FQ.length?FQ.slice().reverse().map(q=>`<div class="it"><div class="t"><div><b>${esc(q.part)}</b><div class="mu">${q.grn?esc(q.grn)+' · ':''}${fd(q.date)}${q.vendor?' · '+esc(q.vendor):''}</div><div>Received ${q.qr} ${q.qu||''} · Accepted ${q.qa} · Rework ${q.qw} · Rejected ${q.qj}${q.qs?' · Short '+q.qs:''}</div></div><span class="bg ${q.st}">${q.st}</span></div><div class="ac"><button onclick="vq(${q.id})">View</button><button onclick="vq(${q.id});pr('r02')">Print</button><button onclick="delq(${q.id})" style="${xq===q.id?'color:var(--ng);border-color:var(--ng)':''}">${xq===q.id?'Confirm delete?':'Delete'}</button></div></div>`).join(''):'<p class="mu">No reports yet.</p>';
+}
+function delq(id){
+  if(xq!==id){xq=id;draw2();setTimeout(()=>{if(xq===id){xq=null;draw2()}},4000);return}
+  Q=Q.filter(q=>q.id!==id);xq=null;saveQ();draw2();$('#r02').hidden=true;
+}
+const QF=['q_qr','q_qa','q_qw','q_qj','q_qs'],qv=id=>+$('#'+id).value||0,nf=x=>(+x.toFixed(3)).toLocaleString('en-IN');
+function qb(){const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3),u=(cl&&cl.u)||'',e=$('#qbal');
+ if(!qr){e.className='qbal';e.textContent='Enter Qty. Received';return}
+ if(b===0){e.className='qbal ok';e.innerHTML='✓ All quantity accounted for';const cn=$('#q_cn'),t=qv('q_qj')>0?'Material Rejected':'Material Accepted';if(!cn.value.trim()||cn.dataset.a===cn.value){cn.value=t;cn.dataset.a=t}return}
+ if(b<0){e.className='qbal bad';e.innerHTML=`Total is <b>${nf(-b)} ${u}</b> more than Qty. Received`;return}
+ e.className='qbal';e.innerHTML=`Balance: <b>${nf(b)} ${u}</b> not accounted for. What is it?<div class="ac"><button onclick="qset('q_qj')">Rejected</button><button onclick="qset('q_qw')">Rework</button><button onclick="qset('q_qs')">Short / Not received</button></div>`}
+function qset(id){const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3);if(b>0){$('#'+id).value=+(qv(id)+b).toFixed(3);qb()}}
+QF.forEach(id=>$('#'+id).addEventListener('input',qb));
+function sq(){
+  const g=id=>$('#'+id).value.trim();
+  const qr=+g('q_qr')||0,qa=+g('q_qa')||0,qw=+g('q_qw')||0,qj=+g('q_qj')||0,qs=+g('q_qs')||0;
+  if([qr,qa,qw,qj,qs].some(v=>v<0))return alert('Quantity cannot be negative');
+  if(!qr)return alert('Enter Qty. Received');
+  {const b=+(qr-qa-qw-qj-qs).toFixed(3);if(b>0)return alert('Balance '+nf(b)+' '+cl.u+': mark it as Rejected, Rework or Short');if(b<0)return alert('Total is more than Qty. Received')}
+  {const n=ns();for(const [i,x] of P[cl.part].entries())if(x[3]==='btn'){for(let j=0;j<n;j++)if(!ob[i+'_'+j])return alert(`${x[0]}: mark OK / Not OK for piece ${j+1}`);for(const j of rnd[i]||[])if(!ph[i+'_'+j])return alert(`${x[0]}: live photo of piece ${j+1} required`)}}
+  if(!g('q_rb'))return alert('Please select Reviewed By');
+  const q={id:Date.now(),lots:cl.lots,qu:cl.u,date:g('q_d'),part:cl.part,vendor:g('q_v'),ch:g('q_c'),po:g('q_po'),grade:g('q_g'),op:g('q_o'),drg:g('q_dr'),grn:cl.grn,n:ns(),rows:P[cl.part].map(x=>[x[0],x[1],x[2]]),ob:Object.assign({},ob),rm:rm.slice(),qr,qa,qw,qj,qs,cn:g('q_cn'),rb:g('q_rb'),st:qj>0?'Rejected':'Accepted'};if(Object.keys(ph).length)q.ph=Object.assign({},ph);
+  Q.push(q);if(!saveQ()){Q.pop();return}{const ai=P[cl.part].findIndex(x=>x[0]==='Appearance'),av=ai<0?[]:[...new Set(Array.from({length:q.n},(_,j)=>ob[ai+'_'+j]).filter(v=>v&&v!=='All OK'))],at=av.length?av.join(', '):'All OK';R.forEach(r=>{if(cl.lots.includes(r.id)&&!r.ap)r.ap=at})}R.forEach(r=>{if(cl.lots.includes(r.id))r.st=q.st});save();saveQ();draw();
+  $('#lot').value='';$('#q2f').hidden=true;draw2();vq(q.id);done('Report saved · '+q.st);
+}
+function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);$('#r02').hidden=false;$('#r02').scrollIntoView();if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
+async function lph(q){try{const m=await api('photos',{id:q.id});for(const k in m)if(q.ph[k])q.ph[k].u=m[k].u;const v=Q.find(x=>x.id===q.id);if(v&&!$('#r02').hidden&&$('#rbody').innerHTML.includes('Loading photo'))$('#rbody').innerHTML=repq(v)}catch(e){sst('err','Photos could not load: '+e.message)}}
+function repq(q){
+  const c=(a,b)=>`<td class="l"><b>${a}</b> ${esc(b)}</td>`,m=Math.min(q.n,10),W='style="min-width:0"';
+  let h=`<div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT<span style="float:right;font-weight:400;font-size:11px">Fmt No: F-QA-02 · Rev. No.: 00 · Eff. Date: 01.04.2019</span></div><div class="sc"><table ${W} class="q2t"><tr>${c('DATE:',fd(q.date))}${c('PART NAME:',q.part)}</tr><tr>${c('VENDOR NAME:',q.vendor)}${c('OPERATION:',q.op)}</tr><tr>${c('INVOICE / CHALLAN NO.:',q.ch)}${q.part==='SS WIRE 304'?'<td></td>':c('DRG. NO.:',q.drg)}</tr><tr>${c('P.O. No.:',q.po)}${c('SAMPLE SIZE:',q.n)}</tr><tr>${c('MATERIAL GRADE:',q.grade)}${c('GRN NO.:',q.grn||'')}</tr></table>`;
+  h+=`<table ${W} class="q2t" style="margin-top:6px;min-width:640px"><tr><th rowspan="2">S.NO.</th><th rowspan="2">PARAMETER</th><th rowspan="2">SPECIFIED DIMENSION</th><th rowspan="2">CHECKING METHOD</th><th colspan="${m}">OBSERVATION</th><th rowspan="2">REMARKS</th></tr><tr>${Array.from({length:m},(_,j)=>`<th>${j+1}</th>`).join('')}</tr>`;
+  h+=q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td><td class="l">${esc(x[1])}</td><td class="l">${esc(x[2])}</td>${Array.from({length:m},(_,j)=>`<td>${esc(q.ob[i+'_'+j])}</td>`).join('')}<td class="l">${esc(q.rm[i])}</td></tr>`).join('')+'</table>';
+  if(q.ph)h+=`<div style="margin-top:6px"><b style="font-size:12px">LIVE PHOTOS</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${Object.keys(q.ph).map(i=>`<figure style="margin:0;width:170px">${q.ph[i].u?`<img src="${q.ph[i].u}" style="width:100%;border-radius:4px">`:`<div style="height:120px;display:grid;place-items:center;background:#eee;color:#666;border-radius:4px;font-size:11px">${q.ph[i].s===0?'Photo not uploaded':'Loading photo…'}</div>`}<figcaption style="font-size:10px">${+i.split('_')[0]+1}. ${esc(q.rows[i.split('_')[0]][0])}${i.includes('_')?' · Piece '+(+i.split('_')[1]+1):''} · ${esc(q.ph[i].t)}</figcaption></figure>`).join('')}</div></div>`;
+  h+=`<table class="q2t" style="margin-top:6px;min-width:640px"><tr><td class="l"><b>QTY. RECEIVED</b> ${q.qr} ${q.qu||''}</td><td class="l"><b>QTY. ACCEPTED</b> ${q.qa} ${q.qu||''}</td><td class="l"><b>QTY. FOR REWORK</b> ${q.qw} ${q.qu||''}</td><td class="l"><b>QTY. REJECTED</b> ${q.qj} ${q.qu||''}</td><td class="l"><b>QTY. SHORT</b> ${q.qs||0} ${q.qu||''}</td></tr><tr><td class="l" colspan="5"><b>Conclusion:</b> ${esc(q.cn)}</td></tr><tr><td class="l" colspan="5"><b>REVIEWED BY:</b> ${esc(q.rb)}</td></tr></table></div>`;
+  if(q.n>10){
+    const cols=Array.from({length:q.n-10},(_,j)=>j+11);
+    h+=`<div style="break-before:page;margin-top:14px"><div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT – Page 02 of 02<span style="float:right;font-weight:400;font-size:11px">Part Name: ${esc(q.part)} · Date: ${fd(q.date)}</span></div><div class="sc">${Array.from({length:Math.ceil(cols.length/10)},(_,k)=>cols.slice(k*10,k*10+10)).map(cs=>`<table class="q2t" style="font-size:10px;min-width:0;margin-bottom:6px"><tr><th>S.No.</th><th>PARAMETER</th>${cs.map(j=>`<th>${j}</th>`).join('')}</tr>${q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td>${cs.map(j=>`<td>${esc(q.ob[i+'_'+(j-1)])}</td>`).join('')}</tr>`).join('')}</table>`).join('')}</div></div>`;
+  }
+  return h;
+}
+function insp(id){const q=Q.find(x=>(x.lots||[]).includes(id)||x.lot==id);nav('v02');if(q){vq(q.id);return}const r=R.find(x=>x.id==id);if(!r||r.st!=='Pending')return alert('No F-QA-02 report found for this lot');$('#lot').value=lk(r);ld();$('#q2f').scrollIntoView()}
+
+/* ===== Server sync (Vercel /api → Google Sheet "Incoming Inspection Data") ===== */
+async function api(fn,o){const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({fn},o||{}))});let j;try{j=await r.json()}catch(e){throw new Error('Server not reachable ('+r.status+')')}if(!j.ok)throw new Error(j.error||'Server error');return j.data}
+function strip(q){if(!q||!q.ph)return q;const c=Object.assign({},q,{ph:{}});for(const k in q.ph)c.ph[k]={t:q.ph[k].t};return c}
+const sig=(k,x)=>JSON.stringify(k==='Q'?strip(x):x);
+var OUT=[],SN={R:{},Q:{}},READY=false,BUSY=false,SEQ=0,RT=null,LAST='';
+try{OUT=JSON.parse(localStorage.getItem('kjs_out')||'[]');SEQ=OUT.reduce((a,o)=>Math.max(a,o.n||0),0)}catch(e){}
+function sst(c,t){const e=$('#sy');if(e){e.textContent=t;e.style.color=c==='err'?'#ffb4a8':c==='wait'?'#ffd58a':''}}
+function snap(){SN={R:{},Q:{}};R.forEach(x=>SN.R[x.id]=sig('R',x));Q.forEach(x=>SN.Q[x.id]=sig('Q',x))}
+function keepOut(){try{localStorage.setItem('kjs_out',JSON.stringify(OUT))}catch(e){try{localStorage.setItem('kjs_out',JSON.stringify(OUT.map(o=>o.k==='Q'&&o.rec?Object.assign({},o,{rec:strip(o.rec)}):o)))}catch(e2){}}}
+function track(){if(!READY)return;let ch=0;
+ [['R',R],['Q',Q]].forEach(([k,A])=>{const seen=new Set();
+  A.forEach(x=>{const id=String(x.id),s=sig(k,x);seen.add(id);if(SN[k][id]!==s){OUT=OUT.filter(o=>!(o.k===k&&String(o.id)===id));OUT.push({k,op:'put',id:x.id,rec:JSON.parse(JSON.stringify(x)),n:++SEQ});SN[k][id]=s;ch=1}});
+  Object.keys(SN[k]).forEach(id=>{if(!seen.has(id)){OUT=OUT.filter(o=>!(o.k===k&&String(o.id)===id));OUT.push({k,op:'del',id,n:++SEQ});delete SN[k][id];ch=1}})});
+ if(ch){keepOut();flush()}}
+async function flush(){if(BUSY||!OUT.length)return;BUSY=true;clearTimeout(RT);sst('wait','Saving to server… ('+OUT.length+')');
+ try{while(OUT.length){let sz=0,b=[];for(const o of OUT){const l=JSON.stringify(o).length;if(b.length&&sz+l>3e6)break;b.push(o);sz+=l}
+   const r=await api('sync',{ops:b}),d=new Set(r.done);OUT=OUT.filter(o=>!d.has(o.n));keepOut();LAST=r.at}
+  try{cacheQ()}catch(e){}sst('ok','✓ Saved on server'+(LAST?' · '+LAST:''))}
+ catch(e){sst('err','⚠ Not saved on server yet ('+OUT.length+') · retrying');console.warn(e);RT=setTimeout(flush,20000)}
+ finally{BUSY=false}}
+function applyOut(){OUT.forEach(o=>{const A=o.k==='R'?R:Q,i=A.findIndex(x=>String(x.id)===String(o.id));if(o.op==='del'){if(i>=0)A.splice(i,1)}else if(i>=0)A[i]=o.rec;else A.push(o.rec)})}
+const PCAN={};
+async function load(manual){if(manual)sst('wait','Refreshing…');
+ try{const d=await api('getAll');
+  if(!Object.keys(PCAN).length)Object.keys(P).filter(p=>!HIDE.includes(p)).forEach(p=>PCAN[p.toLowerCase()]=p);
+  GRNS=d.grns.map(x=>Object.assign({},x,{p:PCAN[String(x.p).toLowerCase()]})).filter(x=>x.p);GRN_AT=d.at;
+  try{localStorage.setItem('kjs_grns',JSON.stringify({g:GRNS,at:GRN_AT}))}catch(e){}
+  const oldQ={};Q.forEach(q=>oldQ[q.id]=q);
+  const nq=d.Q.map(q=>{const o=oldQ[q.id];if(q.ph&&o&&o.ph)for(const k in q.ph)if(o.ph[k]&&o.ph[k].u)q.ph[k].u=o.ph[k].u;return q});
+  R.length=0;d.R.forEach(x=>R.push(x));Q.length=0;nq.forEach(x=>Q.push(x));
+  applyOut();
+  if(!d.R.length&&!d.Q.length&&!OUT.length){seedR().forEach(x=>R.push(x))}
+  READY=false;let mx=Math.max(28,...R.map(r=>r.sn||0));R.forEach(r=>{if(!r.sn)r.sn=++mx});
+  SN={R:{},Q:{}};d.R.forEach(x=>SN.R[x.id]=sig('R',x));d.Q.forEach(x=>SN.Q[x.id]=sig('Q',x));
+  OUT.forEach(o=>{if(o.op==='del')delete SN[o.k][o.id];else SN[o.k][o.id]=sig(o.k,o.rec)});
+  READY=true;try{localStorage.setItem('kjs_rcv',JSON.stringify(R));cacheQ()}catch(e){}
+  track();draw();if(!$('#v02').hidden)draw2();
+  if(!OUT.length)sst('ok','✓ Connected · '+d.at)}
+ catch(e){READY=true;sst('err','⚠ Offline: showing copy saved on this phone · '+e.message);console.warn(e);if(manual)alert('Could not refresh: '+e.message)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();load()}});
+window.addEventListener('online',()=>{flush();load()});
+snap();READY=true;
+draw();load();
+</script></body></html>
