@@ -61,6 +61,18 @@ table{border-collapse:collapse;width:100%;font-size:12px}#rt{min-width:900px}
 .bc button{flex:1;margin:0;padding:6px 0;font-size:11px;white-space:nowrap;min-height:32px;min-width:0}
 .bc button.on.o{background:#2e7d32;color:#fff;border-color:#2e7d32}.bc button.on.n{background:#c62828;color:#fff;border-color:#c62828}
 .phb{margin-top:8px;display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}.phb img{height:64px;border-radius:6px}.phb.need{color:#c62828;font-weight:600}.bc.cm{border-color:var(--pr);border-width:2px}.phb button{margin:0}
+.sw{display:flex;flex-direction:column;gap:2px;min-width:0}.sw>i{font-style:normal;font-size:10px;color:var(--mu);text-align:center;line-height:1.2}
+.sw .rw{display:flex;align-items:center;gap:3px;min-width:0}
+.trk{position:relative;flex:1;min-width:0;height:32px;border-radius:16px;background:var(--fi);border:1px solid var(--inb);cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;display:flex;align-items:stretch;overflow:hidden;font-size:10px;font-weight:800;transition:background .2s;letter-spacing:.02em}
+.trk span{flex:1;display:grid;place-items:center;pointer-events:none;white-space:nowrap}.trk .l1{color:#2e7d32;border-right:1px solid var(--inb)}.trk .l2{color:#c62828}
+.trk .kn{display:none;position:absolute;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.sw.go .trk,.sw.ng .trk{color:#fff;border-color:transparent}.sw.go .trk .kn,.sw.ng .trk .kn{display:block}
+.sw.go .trk{background:#2e7d32}.sw.go .kn{left:4px}.sw.go .l2{display:none}.sw.go .l1{color:#fff;border:0;padding-left:26px;font-size:12px}
+.sw.ng .trk{background:#c62828}.sw.ng .kn{right:4px}.sw.ng .l1{display:none}.sw.ng .l2{color:#fff;padding-right:26px;font-size:11px}
+@keyframes swk{from{transform:scale(.6)}to{transform:scale(1)}}.sw.go .kn,.sw.ng .kn{animation:swk .15s ease}
+.sw.cm .trk{box-shadow:0 0 0 2px var(--pr)}
+.yb{flex:none;width:24px;height:24px;min-height:0;padding:0;margin:0;border-radius:50%;background:#ffd84d;border:0;font-size:12px;line-height:1;color:#5a4500}
+.yv{flex:1;min-width:0;margin:0!important;padding:6px 2px!important;min-height:34px!important;text-align:center;background:#fff6c9!important;border-color:#e0b100!important;color:#3d2f00!important}
 .okc{display:grid;gap:4px;min-width:0}.okc input{margin:0;padding:6px 2px;text-align:center;min-height:34px;font-size:13px}
 .ob select{padding:6px 2px;min-height:36px;font-size:13px;min-width:0;text-overflow:ellipsis}
 th,td{border:1px solid var(--bd);padding:5px 6px;text-align:center}
@@ -314,6 +326,12 @@ const NO=['Gurdeep','Pooja','Rakesh Sharma'].map(n=>`<option>${n}</option>`).joi
 function nav(v){['v21','v02'].forEach(x=>$('#'+x).hidden=x!==v);document.querySelectorAll('.bnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='v02')draw2();window.scrollTo(0,0)}
 const ns=()=>{const v=parseInt($('#q_s').value);return [10,32,40].includes(v)?v:5};
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const EDV=new Set(),SWL=t=>t==='ok'?['OK','Not OK','NOT OK']:['GO','NO-GO','NO-GO'];
+function swc(t,k,j){const v=ob[k]||'',[g,n,nl]=SWL(t),r=t==='btn'&&isr(k),vl=t==='okv'&&(EDV.has(k)||(v&&v!==g&&v!==n&&v!=='OK'&&v!=='Not OK')),st=vl?'vl':v===g||(g==='GO'&&v==='OK')?'go':v===n||(g==='GO'&&v==='Not OK')?'ng':'';
+ return `<div class="sw ${st}${r?' cm':''}" data-s="${k}" data-t="${t}"><i>${r?'📷 ':''}${j+1}</i><div class="rw">${vl?`<input data-k="${k}" class="yv" inputmode="decimal" placeholder="Value" value="${esc(EDV.has(k)&&(v===g||v===n)?'':v)}">`:`<div class="trk" role="switch" tabindex="0" aria-label="Piece ${j+1} ${g} or ${nl}"><span class="l1">${g}</span><span class="l2">${nl}</span><b class="kn"></b></div>`}${t==='okv'?`<button type="button" class="yb" data-y="${k}" title="${vl?'Back to '+g+' / '+nl:'Enter measured value'}">${vl?'×':'✎'}</button>`:''}</div></div>`}
+function swr(k){const c=document.querySelector(`[data-s="${k}"]`);if(c)c.outerHTML=swc(c.dataset.t,k,+k.split('_')[1])}
+function swset(k,go){const c=document.querySelector(`[data-s="${k}"]`);if(!c)return;const [g,n]=SWL(c.dataset.t);ob[k]=go?g:n;EDV.delete(k);swr(k);if(c.dataset.t==='btn'&&isr(k)&&!ph[k])cam(k)}
+let swp=null;
 function okc(t,k,j){const v=ob[k]||'',av=v&&v!=='OK'&&v!=='Not OK',o=[['OK','OK'],['Not OK','Not OK']].concat(t==='okv'?[['AV','Value']]:[]);
  return `<div class="okc"><select data-m="${k}"${av?' hidden':''}><option value="" hidden>${j+1}</option>${o.map(([a,b])=>`<option value="${a}"${(av?'AV':v)===a?' selected':''}>${b}</option>`).join('')}</select><input data-k="${k}" placeholder="${j+1}" inputmode="decimal" value="${av?esc(v):''}"${av?'':' hidden'}></div>`}
 const isr=k=>{const [i,j]=k.split('_');return (rnd[i]||[]).includes(+j)};
@@ -331,13 +349,20 @@ $('#cam').addEventListener('change',async e=>{const f=e.target.files[0],k=phi;if
  const fs=Math.max(14,Math.round(c.width/34));x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-fs*2.6,c.width,fs*2.6);x.fillStyle='#fff';x.font=`600 ${fs}px sans-serif`;
  x.fillText(t,fs*.5,c.height-fs*1.5);x.fillText(`${cl.part} · ${P[cl.part][k.split('_')[0]][0]} · Piece ${+k.split('_')[1]+1}`,fs*.5,c.height-fs*.4);
  ph[k]={u:c.toDataURL('image/jpeg',.55),t};rp()});
-$('#prm').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;ob[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));if(isr(k)&&!ph[k])cam(k);return}
+$('#prm').addEventListener('pointerdown',e=>{const t=e.target.closest('.trk');if(t)swp={k:t.parentNode.parentNode.dataset.s,x:e.clientX}});
+$('#prm').addEventListener('pointercancel',()=>swp=null);
+$('#prm').addEventListener('pointerup',e=>{if(!swp)return;const p=swp;swp=null;const t=e.target.closest('.trk');const dx=e.clientX-p.x;
+ if(Math.abs(dx)>12){swset(p.k,dx<0);return}
+ if(!t||t.parentNode.parentNode.dataset.s!==p.k)return;const r=t.getBoundingClientRect(),f=(e.clientX-r.left)/r.width,c=t.parentNode.parentNode;swset(p.k,c.classList.contains('go')?f<.3:c.classList.contains('ng')?f<.7:f<.5)});
+$('#prm').addEventListener('keydown',e=>{const t=e.target.closest('.trk');if(!t)return;const k=t.parentNode.parentNode.dataset.s;if(e.key==='ArrowLeft'){swset(k,1);e.preventDefault()}else if(e.key==='ArrowRight'){swset(k,0);e.preventDefault()}});
+$('#prm').addEventListener('click',e=>{const y=e.target.closest('[data-y]');if(y){const k=y.dataset.y,c=y.closest('.sw');if(c.classList.contains('vl')){EDV.delete(k);const [g,n]=SWL(c.dataset.t);if(ob[k]!==g&&ob[k]!==n)ob[k]='';swr(k)}else{EDV.add(k);ob[k]='';swr(k);const i=document.querySelector(`[data-s="${k}"] .yv`);if(i)i.focus()}return}
+ const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;ob[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));if(isr(k)&&!ph[k])cam(k);return}
  const c=e.target.closest('[data-cp]');if(c)cam(c.dataset.cp)});
 function rp(){
   const n=ns();pick();
-  $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]==='btn'?' bt':''}">${Array.from({length:n},(_,j)=>x[3]==='btn'?btc(i+'_'+j,j):x[3]?okc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${x[3]==='btn'?phh(i):''}<input data-r="${i}" placeholder="Remarks" value="${esc(rm[i])}"></div>`).join('');
+  $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]?' bt':''}">${Array.from({length:n},(_,j)=>x[3]?swc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${x[3]==='btn'?phh(i):''}<input data-r="${i}" placeholder="Remarks" value="${esc(rm[i])}"></div>`).join('');
 }
-$('#prm').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.k&&t.previousElementSibling&&t.previousElementSibling.dataset.m!==undefined&&!t.value.trim()){t.hidden=true;const sl=t.previousElementSibling;sl.hidden=false;sl.value='';ob[t.dataset.k]=''}});
+$('#prm').addEventListener('focusout',e=>{const t=e.target;if(t.classList.contains('yv')){if(!t.value.trim()&&!(e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.y)){const k=t.dataset.k;EDV.delete(k);ob[k]='';setTimeout(()=>swr(k))}return}if(t.dataset.k&&t.previousElementSibling&&t.previousElementSibling.dataset.m!==undefined&&!t.value.trim()){t.hidden=true;const sl=t.previousElementSibling;sl.hidden=false;sl.value='';ob[t.dataset.k]=''}});
 $('#prm').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const k=t.dataset.m,inp=t.nextElementSibling;if(t.value==='AV'){t.hidden=true;inp.hidden=false;ob[k]=inp.value;inp.focus()}else ob[k]=t.value;return}if(t.dataset.k)ob[t.dataset.k]=t.value;if(t.dataset.r)rm[t.dataset.r]=t.value});
 const uq=a=>[...new Set(a.filter(Boolean))].join(', ');
 const pend=k=>R.filter(r=>r.st==='Pending'&&lk(r)===k);
@@ -346,7 +371,7 @@ function ld(){
   if(!L.length){$('#q2f').hidden=true;return}
   const p=L[0].part;
   const rn=L.reduce((a,r)=>a+(r.rn||0),0),rw=L.reduce((a,r)=>a+(r.rw||0),0),u=rn?'Nos':'Kg';
-  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};
+  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};EDV.clear();
   const g=P[p].find(x=>x[0]==='Material Grade'),wi=p===W;
   if(wi){const di=P[p].findIndex(x=>x[0]==='Diameter');const gi=P[p].findIndex(x=>x[0]==='Material Grade');for(let j=0;j<10;j++){ob[di+'_'+j]='0.15mm';if(gi>=0)ob[gi+'_'+j]='SS304'}}
   const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||5),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
@@ -393,7 +418,7 @@ function repq(q){
   const c=(a,b)=>`<td class="l"><b>${a}</b> ${esc(b)}</td>`,m=Math.min(q.n,10),W='style="min-width:0"';
   let h=`<div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT<span style="float:right;font-weight:400;font-size:11px">Fmt No: F-QA-02 · Rev. No.: 00 · Eff. Date: 01.04.2019</span></div><div class="sc"><table ${W} class="q2t"><tr>${c('DATE:',fd(q.date))}${c('PART NAME:',q.part)}</tr><tr>${c('VENDOR NAME:',q.vendor)}${c('OPERATION:',q.op)}</tr><tr>${c('INVOICE / CHALLAN NO.:',q.ch)}${q.part==='SS WIRE 304'?'<td></td>':c('DRG. NO.:',q.drg)}</tr><tr>${c('P.O. No.:',q.po)}${c('SAMPLE SIZE:',q.n)}</tr><tr>${c('MATERIAL GRADE:',q.grade)}${c('GRN NO.:',q.grn||'')}</tr></table>`;
   h+=`<table ${W} class="q2t" style="margin-top:6px;min-width:640px"><tr><th rowspan="2">S.NO.</th><th rowspan="2">PARAMETER</th><th rowspan="2">SPECIFIED DIMENSION</th><th rowspan="2">CHECKING METHOD</th><th colspan="${m}">OBSERVATION</th><th rowspan="2">REMARKS</th></tr><tr>${Array.from({length:m},(_,j)=>`<th>${j+1}</th>`).join('')}</tr>`;
-  h+=q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td><td class="l">${esc(x[1])}</td><td class="l">${esc(x[2])}</td>${Array.from({length:m},(_,j)=>`<td>${esc(q.ob[i+'_'+j])}</td>`).join('')}<td class="l">${esc(q.rm[i])}</td></tr>`).join('')+'</table>';
+  h+=q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td><td class="l">${esc(x[1])}</td><td class="l">${esc(x[2])}</td>${Array.from({length:m},(_,j)=>{const v=q.ob[i+'_'+j];return `<td${v==='NO-GO'||v==='Not OK'?' style="color:#c62828;font-weight:700"':''}>${esc(v)}</td>`}).join('')}<td class="l">${esc(q.rm[i])}</td></tr>`).join('')+'</table>';
   if(q.ph)h+=`<div style="margin-top:6px"><b style="font-size:12px">LIVE PHOTOS</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${Object.keys(q.ph).map(i=>`<figure style="margin:0;width:170px">${q.ph[i].u?`<img src="${q.ph[i].u}" style="width:100%;border-radius:4px">`:`<div style="height:120px;display:grid;place-items:center;background:#eee;color:#666;border-radius:4px;font-size:11px">${q.ph[i].s===0?'Photo not uploaded':'Loading photo…'}</div>`}<figcaption style="font-size:10px">${+i.split('_')[0]+1}. ${esc(q.rows[i.split('_')[0]][0])}${i.includes('_')?' · Piece '+(+i.split('_')[1]+1):''} · ${esc(q.ph[i].t)}</figcaption></figure>`).join('')}</div></div>`;
   h+=`<table class="q2t" style="margin-top:6px;min-width:640px"><tr><td class="l"><b>QTY. RECEIVED</b> ${q.qr} ${q.qu||''}</td><td class="l"><b>QTY. ACCEPTED</b> ${q.qa} ${q.qu||''}</td><td class="l"><b>QTY. FOR REWORK</b> ${q.qw} ${q.qu||''}</td><td class="l"><b>QTY. REJECTED</b> ${q.qj} ${q.qu||''}</td><td class="l"><b>QTY. SHORT</b> ${q.qs||0} ${q.qu||''}</td></tr><tr><td class="l" colspan="5"><b>Conclusion:</b> ${esc(q.cn)}</td></tr><tr><td class="l" colspan="5"><b>REVIEWED BY:</b> ${esc(q.rb)}</td></tr></table></div>`;
   if(q.n>10){
