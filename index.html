@@ -73,6 +73,8 @@ table{border-collapse:collapse;width:100%;font-size:12px}#rt{min-width:900px}
 .sw.cm .trk{box-shadow:0 0 0 2px var(--pr)}
 .yb{flex:none;width:24px;height:24px;min-height:0;padding:0;margin:0;border-radius:50%;background:#ffd84d;border:0;font-size:12px;line-height:1;color:#5a4500}
 .yv{flex:1;min-width:0;margin:0!important;padding:6px 2px!important;min-height:34px!important;text-align:center;background:#fff6c9!important;border-color:#e0b100!important;color:#3d2f00!important}
+.nvi{flex:1;min-width:0;margin:2px 0 0!important;padding:4px 2px!important;min-height:30px!important;text-align:center;font-size:12px!important;background:#fff6c9!important;border-color:#c62828!important;color:#3d2f00!important}
+.nwm{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--ngb);color:var(--ng);font-size:13px;font-weight:600}.nwm.ok{background:var(--okb);color:var(--ok)}
 .okc{display:grid;gap:4px;min-width:0}.okc input{margin:0;padding:6px 2px;text-align:center;min-height:34px;font-size:13px}
 .ob select{padding:6px 2px;min-height:36px;font-size:13px;min-width:0;text-overflow:ellipsis}
 th,td{border:1px solid var(--bd);padding:5px 6px;text-align:center}
@@ -329,9 +331,15 @@ const ns=()=>{const v=parseInt($('#q_s').value);return [10,32,40].includes(v)?v:
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const EDV=new Set(),SWL=t=>t==='ok'?['OK','Not OK','NOT OK']:['GO','NO-GO','NO-GO'];
 function swc(t,k,j){const v=ob[k]||'',[g,n,nl]=SWL(t),r=t==='btn'&&isr(k),vl=t==='okv'&&(EDV.has(k)||(v&&v!==g&&v!==n&&v!=='OK'&&v!=='Not OK')),st=vl?'vl':v===g||(g==='GO'&&v==='OK')?'go':v===n||(g==='GO'&&v==='Not OK')?'ng':'';
- return `<div class="sw ${st}${r?' cm':''}" data-s="${k}" data-t="${t}"><i>${r?'📷 ':''}${j+1}</i><div class="rw">${vl?`<input data-k="${k}" class="yv" inputmode="decimal" placeholder="Value" value="${esc(EDV.has(k)&&(v===g||v===n)?'':v)}">`:`<div class="trk" role="switch" tabindex="0" aria-label="Piece ${j+1} ${g} or ${nl}"><span class="l1">${g}</span><span class="l2">${nl}</span><b class="kn"></b></div>`}${t==='okv'?`<button type="button" class="yb" data-y="${k}" title="${vl?'Back to '+g+' / '+nl:'Enter measured value'}">${vl?'×':'✎'}</button>`:''}</div></div>`}
+ return `<div class="sw ${st}${r?' cm':''}" data-s="${k}" data-t="${t}"><i>${r?'📷 ':''}${j+1}</i><div class="rw">${vl?`<input data-k="${k}" class="yv" inputmode="decimal" placeholder="Value" value="${esc(EDV.has(k)&&(v===g||v===n)?'':v)}">`:`<div class="trk" role="switch" tabindex="0" aria-label="Piece ${j+1} ${g} or ${nl}"><span class="l1">${g}</span><span class="l2">${nl}</span><b class="kn"></b></div>`}${st==='ng'&&cl&&ngn(+k.split('_')[0])?`</div><div class="rw"><input data-nv="${k}" class="nvi" ${ngtx(+k.split('_')[0])?'placeholder="Note"':'inputmode="decimal" placeholder="Value"'} value="${esc(NV[k]||'')}">`:''}${t==='okv'?`<button type="button" class="yb" data-y="${k}" title="${vl?'Back to '+g+' / '+nl:'Enter measured value'}">${vl?'×':'✎'}</button>`:''}</div></div>`}
+let NV={};const NGL=3,isNG=v=>v==='NO-GO'||v==='Not OK',ngc=i=>{let c=0;for(let j=0;j<ns();j++)if(isNG(ob[i+'_'+j]))c++;return c},
+ ngt=i=>{const x=P[cl.part][i];return x&&(x[3]==='okv'||x[3]==='btn')},ngn=i=>ngt(i)&&ngc(i)>NGL,ngtx=i=>/thread|plating/i.test(P[cl.part][i][0]);
+function nwu(i){const f=document.querySelector(`[data-s="${i}_0"]`);if(!f)return;const o=f.parentNode;let w=o.nextElementSibling&&o.nextElementSibling.classList.contains('nwm')?o.nextElementSibling:null;
+ if(!ngn(i)){if(w)w.remove();return}if(!w){w=document.createElement('div');w.className='nwm';o.after(w)}
+ const miss=Array.from({length:ns()},(_,j)=>j).filter(j=>isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim()).length;
+ w.textContent=`⚠ ${ngc(i)} NO-GO in ${P[cl.part][i][0]} (more than ${NGL}). Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for every NO-GO piece.`+(miss?` ${miss} left.`:' ✓ Done.');w.classList.toggle('ok',!miss)}
 function swr(k){const c=document.querySelector(`[data-s="${k}"]`);if(c)c.outerHTML=swc(c.dataset.t,k,+k.split('_')[1])}
-function swset(k,go){const c=document.querySelector(`[data-s="${k}"]`);if(!c)return;const [g,n]=SWL(c.dataset.t);ob[k]=go?g:n;EDV.delete(k);swr(k);if(c.dataset.t==='btn'&&isr(k)&&!ph[k])cam(k)}
+function swset(k,go){const c=document.querySelector(`[data-s="${k}"]`);if(!c)return;const [g,n]=SWL(c.dataset.t);const i=+k.split('_')[0],b=ngn(i);ob[k]=go?g:n;EDV.delete(k);if(go)delete NV[k];if(b!==ngn(i))for(let j=0;j<ns();j++)swr(i+'_'+j);else swr(k);nwu(i);if(ngn(i)&&!go){const e=document.querySelector(`[data-nv="${k}"]`);if(e)setTimeout(()=>e.focus(),50)}if(c.dataset.t==='btn'&&isr(k)&&!ph[k])cam(k)}
 let swp=null;
 function okc(t,k,j){const v=ob[k]||'',av=v&&v!=='OK'&&v!=='Not OK',o=[['OK','OK'],['Not OK','Not OK']].concat(t==='okv'?[['AV','Value']]:[]);
  return `<div class="okc"><select data-m="${k}"${av?' hidden':''}><option value="" hidden>${j+1}</option>${o.map(([a,b])=>`<option value="${a}"${(av?'AV':v)===a?' selected':''}>${b}</option>`).join('')}</select><input data-k="${k}" placeholder="${j+1}" inputmode="decimal" value="${av?esc(v):''}"${av?'':' hidden'}></div>`}
@@ -360,11 +368,11 @@ $('#prm').addEventListener('click',e=>{const y=e.target.closest('[data-y]');if(y
  const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;ob[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));if(isr(k)&&!ph[k])cam(k);return}
  const c=e.target.closest('[data-cp]');if(c)cam(c.dataset.cp)});
 function rp(){
-  const n=ns();pick();
+  const n=ns();pick();setTimeout(()=>P[cl.part].forEach((x,i)=>nwu(i)));
   $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]?' bt':''}">${Array.from({length:n},(_,j)=>x[3]?swc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${x[3]==='btn'?phh(i):''}<input data-r="${i}" placeholder="Remarks" value="${esc(rm[i])}"></div>`).join('');
 }
 $('#prm').addEventListener('focusout',e=>{const t=e.target;if(t.classList.contains('yv')){if(!t.value.trim()&&!(e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.y)){const k=t.dataset.k;EDV.delete(k);ob[k]='';setTimeout(()=>swr(k))}return}if(t.dataset.k&&t.previousElementSibling&&t.previousElementSibling.dataset.m!==undefined&&!t.value.trim()){t.hidden=true;const sl=t.previousElementSibling;sl.hidden=false;sl.value='';ob[t.dataset.k]=''}});
-$('#prm').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const k=t.dataset.m,inp=t.nextElementSibling;if(t.value==='AV'){t.hidden=true;inp.hidden=false;ob[k]=inp.value;inp.focus()}else ob[k]=t.value;return}if(t.dataset.k)ob[t.dataset.k]=t.value;if(t.dataset.r)rm[t.dataset.r]=t.value});
+$('#prm').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const k=t.dataset.m,inp=t.nextElementSibling;if(t.value==='AV'){t.hidden=true;inp.hidden=false;ob[k]=inp.value;inp.focus()}else ob[k]=t.value;return}if(t.dataset.nv!==undefined){NV[t.dataset.nv]=t.value;nwu(+t.dataset.nv.split('_')[0]);return}if(t.dataset.k)ob[t.dataset.k]=t.value;if(t.dataset.r)rm[t.dataset.r]=t.value});
 const uq=a=>[...new Set(a.filter(Boolean))].join(', ');
 const pend=k=>R.filter(r=>r.st==='Pending'&&lk(r)===k);
 function ld(){
@@ -372,7 +380,7 @@ function ld(){
   if(!L.length){$('#q2f').hidden=true;return}
   const p=L[0].part;
   const rn=L.reduce((a,r)=>a+(r.rn||0),0),rw=L.reduce((a,r)=>a+(r.rw||0),0),u=rn?'Nos':'Kg';
-  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};EDV.clear();
+  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};NV={};EDV.clear();
   const g=P[p].find(x=>x[0]==='Material Grade'),wi=p===W;
   
   const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||5),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
@@ -408,8 +416,9 @@ function sq(){
   if(!qr)return alert('Enter Qty. Received');
   {const b=+(qr-qa-qw-qj-qs).toFixed(3);if(b>0)return alert('Balance '+nf(b)+' '+cl.u+': mark it as Rejected, Rework or Short');if(b<0)return alert('Total is more than Qty. Received')}
   {const n=ns();for(const [i,x] of P[cl.part].entries())if(x[3]==='btn'){for(let j=0;j<n;j++)if(!ob[i+'_'+j])return alert(`${x[0]}: mark OK / Not OK for piece ${j+1}`);for(const j of rnd[i]||[])if(!ph[i+'_'+j])return alert(`${x[0]}: live photo of piece ${j+1} required`)}}
+  {const n=ns();for(const [i,x] of P[cl.part].entries())if(ngn(i))for(let j=0;j<n;j++)if(isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim())return alert(`${x[0]}: more than ${NGL} NO-GO. Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for NO-GO piece ${j+1}`)}
   if(!g('q_rb'))return alert('Please select Reviewed By');
-  const q={id:Date.now(),lots:cl.lots,qu:cl.u,date:g('q_d'),part:cl.part,vendor:g('q_v'),ch:g('q_c'),po:g('q_po'),grade:g('q_g'),op:g('q_o'),drg:g('q_dr'),grn:cl.grn,n:ns(),rows:P[cl.part].map(x=>[x[0],x[1],x[2]]),ob:Object.assign({},ob),rm:rm.slice(),qr,qa,qw,qj,qs,cn:g('q_cn'),rb:g('q_rb'),st:qj>0?'Rejected':'Accepted'};if(Object.keys(ph).length)q.ph=Object.assign({},ph);
+  const q={id:Date.now(),lots:cl.lots,qu:cl.u,date:g('q_d'),part:cl.part,vendor:g('q_v'),ch:g('q_c'),po:g('q_po'),grade:g('q_g'),op:g('q_o'),drg:g('q_dr'),grn:cl.grn,n:ns(),rows:P[cl.part].map(x=>[x[0],x[1],x[2]]),ob:Object.assign({},ob),rm:rm.slice(),qr,qa,qw,qj,qs,cn:g('q_cn'),rb:g('q_rb'),st:qj>0?'Rejected':'Accepted'};if(Object.keys(ph).length)q.ph=Object.assign({},ph);{const nv={};for(const k in NV)if(isNG(ob[k])&&String(NV[k]).trim())nv[k]=String(NV[k]).trim();if(Object.keys(nv).length)q.nv=nv}
   Q.push(q);if(!saveQ()){Q.pop();return}{const ai=P[cl.part].findIndex(x=>x[0]==='Appearance'),av=ai<0?[]:[...new Set(Array.from({length:q.n},(_,j)=>ob[ai+'_'+j]).filter(v=>v&&v!=='All OK'))],at=av.length?av.join(', '):'All OK';R.forEach(r=>{if(cl.lots.includes(r.id)&&!r.ap)r.ap=at})}R.forEach(r=>{if(cl.lots.includes(r.id))r.st=q.st});save();saveQ();draw();
   $('#lot').value='';$('#q2f').hidden=true;draw2();vq(q.id);done('Report saved · '+q.st);
 }
@@ -417,7 +426,7 @@ function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=
 async function lph(q){try{const m=await api('photos',{id:q.id});for(const k in m)if(q.ph[k])q.ph[k].u=m[k].u;const v=Q.find(x=>x.id===q.id);if(v&&!$('#r02').hidden&&$('#rbody').innerHTML.includes('Loading photo'))$('#rbody').innerHTML=repq(v)}catch(e){sst('err','Photos could not load: '+e.message)}}
 function repq(q){
   const c=(a,b)=>`<td class="l"><b>${a}</b> ${esc(b)}</td>`,W='style="min-width:0"',np=Math.max(1,Math.ceil(q.n/10)),u=q.qu||'';
-  const cell=(i,j)=>{if(j>=q.n)return '<td></td>';const v=q.ob[i+'_'+j];return `<td style="${String(v||'').length<=6?'white-space:nowrap;':''}font-size:10px;padding-left:1px;padding-right:1px${v==='NO-GO'||v==='Not OK'?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
+  const cell=(i,j)=>{if(j>=q.n)return '<td></td>';const v=q.ob[i+'_'+j]+(q.nv&&q.nv[i+'_'+j]?' '+q.nv[i+'_'+j]:'');return `<td style="${String(v||'').length<=6?'white-space:nowrap;':''}font-size:10px;padding-left:1px;padding-right:1px${/^(NO-GO|Not OK)/.test(v)?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
   const page=p=>{const s0=p*10;
     let h=`<div class="q2p"${p?' style="break-before:page;margin-top:18px"':''}><div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT${np>1?` <span style="font-weight:400;font-size:11px">(Page ${p+1} of ${np})</span>`:''}<span style="float:right;font-weight:400;font-size:11px">Fmt No: F-QA-02 · Rev. No.: 00 · Eff. Date: 01.04.2019</span></div><div class="sc"><table ${W} class="q2t"><tr>${c('DATE:',fd(q.date))}${c('PART NAME:',q.part)}</tr><tr>${c('VENDOR NAME:',q.vendor)}${c('OPERATION:',q.op)}</tr><tr>${c('INVOICE / CHALLAN NO.:',q.ch)}${q.part==='SS WIRE 304'?'<td></td>':c('DRG. NO.:',q.drg)}</tr><tr>${c('P.O. No.:',q.po)}${c('SAMPLE SIZE:',q.n)}</tr><tr>${c('MATERIAL GRADE:',q.grade)}${c('GRN NO.:',q.grn||'')}</tr></table>`;
     h+=`<table class="q2t" style="margin-top:6px;min-width:640px;table-layout:fixed;width:100%"><colgroup><col style="width:5%"><col style="width:14%"><col style="width:12%"><col style="width:12%">${'<col style="width:4.9%">'.repeat(10)}<col style="width:8%"></colgroup><tr><th rowspan="2">S.NO.</th><th rowspan="2">PARAMETER</th><th rowspan="2">SPECIFIED DIMENSION</th><th rowspan="2">CHECKING METHOD</th><th colspan="10">OBSERVATION</th><th rowspan="2">REMARKS</th></tr><tr>${Array.from({length:10},(_,j)=>`<th>${s0+j<q.n?s0+j+1:''}</th>`).join('')}</tr>`;
