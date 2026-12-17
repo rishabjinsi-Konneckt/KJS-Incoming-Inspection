@@ -194,6 +194,7 @@ const P={
 const CS=['12.50','12.80','13.20','13.50','13.80','14.20','14.50','14.80'],TP='Tolerance pending',cap=s=>'SS CAP '+s+' ID';
 const CK={'12.50':{od:'Ø13.15~13.50',id:'Ø12.50~12.80',l:'16.50~18.20'},'14.50':{od:'Ø15.10~15.60',id:'Ø14.40~14.90',l:'16.50~18.00'}};
 CS.forEach(s=>{const k=CK[s]||{};P[cap(s)]=[["Back Bore I.D.",k.bb||TP,GM,'okv'],["O.D.",k.od||TP,GM,'okv'],["I.D.",k.id||'Ø'+s+' ('+TP+')',GM,'okv'],["Length",k.l||'17.00 ('+TP+')',GM,'okv'],["Thickness",k.t||TP,GM,'okv'],["Material","Stainless Steel","Material Test Certificate",'ok'],["Appearance",A,D]]});
+for(const p in P)P[p].forEach(x=>{if(x[3]||x[0]==='Appearance')return;x[3]=/^(Material|Material Grade|Plating)$/.test(x[0])?'ok':'okv'});
 const GRP={'BRASS INSERT':{'8.30':'BRASS INSERT 8.30MM','9.30':'Brass Insert 9.30MM','9.60':'Brass Insert 9.60mm'},'SS CAP':Object.fromEntries(CS.map(s=>[s,cap(s)]))};
 const GOF={};for(const g in GRP)for(const s in GRP[g])GOF[GRP[g][s]]=[g,s];
 const dnm=p=>GOF[p]?GOF[p][0]:p;
@@ -373,7 +374,7 @@ function ld(){
   const rn=L.reduce((a,r)=>a+(r.rn||0),0),rw=L.reduce((a,r)=>a+(r.rw||0),0),u=rn?'Nos':'Kg';
   cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};EDV.clear();
   const g=P[p].find(x=>x[0]==='Material Grade'),wi=p===W;
-  if(wi){const di=P[p].findIndex(x=>x[0]==='Diameter');const gi=P[p].findIndex(x=>x[0]==='Material Grade');for(let j=0;j<10;j++){ob[di+'_'+j]='0.15mm';if(gi>=0)ob[gi+'_'+j]='SS304'}}
+  
   const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||5),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
   for(const k in set)$('#'+k).value=set[k];
   $('#q_g').readOnly=!!GRD[p];
