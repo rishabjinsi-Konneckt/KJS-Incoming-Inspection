@@ -338,8 +338,16 @@ function nwu(i){const f=document.querySelector(`[data-s="${i}_0"]`);if(!f)return
  if(!ngn(i)){if(w)w.remove();return}if(!w){w=document.createElement('div');w.className='nwm';o.after(w)}
  const miss=Array.from({length:ns()},(_,j)=>j).filter(j=>isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim()).length;
  w.textContent=`⚠ ${ngc(i)} NO-GO in ${P[cl.part][i][0]} (more than ${NGL}). Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for every NO-GO piece.`+(miss?` ${miss} left.`:' ✓ Done.');w.classList.toggle('ok',!miss)}
+let RMM={};
+function arm(i){if(!cl||RMM[i])return;const x=P[cl.part][i];if(!x)return;const n=ns(),V=Array.from({length:n},(_,j)=>ob[i+'_'+j]).map(v=>v==null?'':String(v).trim()),f=V.filter(Boolean).length;let t='';
+ if(f){const pc=a=>a.map(j=>j+1).join(', ');
+  if(x[0]==='Appearance'){const c={};V.forEach(v=>{if(v&&v!=='All OK')c[v]=(c[v]||0)+1});const d=Object.keys(c);t=d.length?d.map(k=>`${c[k]} ${k}`).join(', ')+` (${f-d.reduce((a,k)=>a+c[k],0)} OK)`:`All OK (${f}/${n})`}
+  else{const ng=[],vl=[];V.forEach((v,j)=>{if(isNG(v))ng.push(j);else if(v&&v!=='GO'&&v!=='OK')vl.push(j)});const ok=f-ng.length-vl.length;
+   t=!ng.length&&!vl.length?`All OK (${f}/${n})`:[ok?ok+' OK':'',ng.length?`${ng.length} ${x[3]==='ok'?'NOT OK':'NO-GO'} (Pc ${ng.map(j=>(j+1)+(NV[i+'_'+j]?': '+NV[i+'_'+j]:'')).join(', ')})`:'',vl.length?`${vl.length} measured`:''].filter(Boolean).join(', ')}
+  if(f<n)t+=` · ${n-f} not checked`}
+ rm[i]=t;const e=document.querySelector(`[data-r="${i}"]`);if(e)e.value=t}
 function swr(k){const c=document.querySelector(`[data-s="${k}"]`);if(c)c.outerHTML=swc(c.dataset.t,k,+k.split('_')[1])}
-function swset(k,go){const c=document.querySelector(`[data-s="${k}"]`);if(!c)return;const [g,n]=SWL(c.dataset.t);const i=+k.split('_')[0],b=ngn(i);ob[k]=go?g:n;EDV.delete(k);if(go)delete NV[k];if(b!==ngn(i))for(let j=0;j<ns();j++)swr(i+'_'+j);else swr(k);nwu(i);if(ngn(i)&&!go){const e=document.querySelector(`[data-nv="${k}"]`);if(e)setTimeout(()=>e.focus(),50)}if(c.dataset.t==='btn'&&isr(k)&&!ph[k])cam(k)}
+function swset(k,go){const c=document.querySelector(`[data-s="${k}"]`);if(!c)return;const [g,n]=SWL(c.dataset.t);const i=+k.split('_')[0],b=ngn(i);ob[k]=go?g:n;EDV.delete(k);if(go)delete NV[k];if(b!==ngn(i))for(let j=0;j<ns();j++)swr(i+'_'+j);else swr(k);nwu(i);arm(i);if(ngn(i)&&!go){const e=document.querySelector(`[data-nv="${k}"]`);if(e)setTimeout(()=>e.focus(),50)}if(c.dataset.t==='btn'&&isr(k)&&!ph[k])cam(k)}
 let swp=null;
 function okc(t,k,j){const v=ob[k]||'',av=v&&v!=='OK'&&v!=='Not OK',o=[['OK','OK'],['Not OK','Not OK']].concat(t==='okv'?[['AV','Value']]:[]);
  return `<div class="okc"><select data-m="${k}"${av?' hidden':''}><option value="" hidden>${j+1}</option>${o.map(([a,b])=>`<option value="${a}"${(av?'AV':v)===a?' selected':''}>${b}</option>`).join('')}</select><input data-k="${k}" placeholder="${j+1}" inputmode="decimal" value="${av?esc(v):''}"${av?'':' hidden'}></div>`}
@@ -368,11 +376,11 @@ $('#prm').addEventListener('click',e=>{const y=e.target.closest('[data-y]');if(y
  const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;ob[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));if(isr(k)&&!ph[k])cam(k);return}
  const c=e.target.closest('[data-cp]');if(c)cam(c.dataset.cp)});
 function rp(){
-  const n=ns();pick();setTimeout(()=>P[cl.part].forEach((x,i)=>nwu(i)));
-  $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]?' bt':''}">${Array.from({length:n},(_,j)=>x[3]?swc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${x[3]==='btn'?phh(i):''}<input data-r="${i}" placeholder="Remarks" value="${esc(rm[i])}"></div>`).join('');
+  const n=ns();pick();setTimeout(()=>P[cl.part].forEach((x,i)=>{nwu(i);arm(i)}));
+  $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]?' bt':''}">${Array.from({length:n},(_,j)=>x[3]?swc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${x[3]==='btn'?phh(i):''}<input data-r="${i}" placeholder="Remarks (auto)" value="${esc(rm[i])}"></div>`).join('');
 }
 $('#prm').addEventListener('focusout',e=>{const t=e.target;if(t.classList.contains('yv')){if(!t.value.trim()&&!(e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.y)){const k=t.dataset.k;EDV.delete(k);ob[k]='';setTimeout(()=>swr(k))}return}if(t.dataset.k&&t.previousElementSibling&&t.previousElementSibling.dataset.m!==undefined&&!t.value.trim()){t.hidden=true;const sl=t.previousElementSibling;sl.hidden=false;sl.value='';ob[t.dataset.k]=''}});
-$('#prm').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const k=t.dataset.m,inp=t.nextElementSibling;if(t.value==='AV'){t.hidden=true;inp.hidden=false;ob[k]=inp.value;inp.focus()}else ob[k]=t.value;return}if(t.dataset.nv!==undefined){NV[t.dataset.nv]=t.value;nwu(+t.dataset.nv.split('_')[0]);return}if(t.dataset.k)ob[t.dataset.k]=t.value;if(t.dataset.r)rm[t.dataset.r]=t.value});
+$('#prm').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const k=t.dataset.m,inp=t.nextElementSibling;if(t.value==='AV'){t.hidden=true;inp.hidden=false;ob[k]=inp.value;inp.focus()}else ob[k]=t.value;return}if(t.dataset.nv!==undefined){NV[t.dataset.nv]=t.value;nwu(+t.dataset.nv.split('_')[0]);arm(+t.dataset.nv.split('_')[0]);return}if(t.dataset.k){ob[t.dataset.k]=t.value;arm(+t.dataset.k.split('_')[0])}if(t.dataset.r){rm[t.dataset.r]=t.value;RMM[t.dataset.r]=!!t.value.trim()}});
 const uq=a=>[...new Set(a.filter(Boolean))].join(', ');
 const pend=k=>R.filter(r=>r.st==='Pending'&&lk(r)===k);
 function ld(){
@@ -380,7 +388,7 @@ function ld(){
   if(!L.length){$('#q2f').hidden=true;return}
   const p=L[0].part;
   const rn=L.reduce((a,r)=>a+(r.rn||0),0),rw=L.reduce((a,r)=>a+(r.rw||0),0),u=rn?'Nos':'Kg';
-  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};NV={};EDV.clear();
+  cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};NV={};RMM={};EDV.clear();
   const g=P[p].find(x=>x[0]==='Material Grade'),wi=p===W;
   
   const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||5),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
@@ -417,6 +425,7 @@ function sq(){
   {const b=+(qr-qa-qw-qj-qs).toFixed(3);if(b>0)return alert('Balance '+nf(b)+' '+cl.u+': mark it as Rejected, Rework or Short');if(b<0)return alert('Total is more than Qty. Received')}
   {const n=ns();for(const [i,x] of P[cl.part].entries())if(x[3]==='btn'){for(let j=0;j<n;j++)if(!ob[i+'_'+j])return alert(`${x[0]}: mark OK / Not OK for piece ${j+1}`);for(const j of rnd[i]||[])if(!ph[i+'_'+j])return alert(`${x[0]}: live photo of piece ${j+1} required`)}}
   {const n=ns();for(const [i,x] of P[cl.part].entries())if(ngn(i))for(let j=0;j<n;j++)if(isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim())return alert(`${x[0]}: more than ${NGL} NO-GO. Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for NO-GO piece ${j+1}`)}
+  P[cl.part].forEach((x,i)=>arm(i));
   if(!g('q_rb'))return alert('Please select Reviewed By');
   const q={id:Date.now(),lots:cl.lots,qu:cl.u,date:g('q_d'),part:cl.part,vendor:g('q_v'),ch:g('q_c'),po:g('q_po'),grade:g('q_g'),op:g('q_o'),drg:g('q_dr'),grn:cl.grn,n:ns(),rows:P[cl.part].map(x=>[x[0],x[1],x[2]]),ob:Object.assign({},ob),rm:rm.slice(),qr,qa,qw,qj,qs,cn:g('q_cn'),rb:g('q_rb'),st:qj>0?'Rejected':'Accepted'};if(Object.keys(ph).length)q.ph=Object.assign({},ph);{const nv={};for(const k in NV)if(isNG(ob[k])&&String(NV[k]).trim())nv[k]=String(NV[k]).trim();if(Object.keys(nv).length)q.nv=nv}
   Q.push(q);if(!saveQ()){Q.pop();return}{const ai=P[cl.part].findIndex(x=>x[0]==='Appearance'),av=ai<0?[]:[...new Set(Array.from({length:q.n},(_,j)=>ob[ai+'_'+j]).filter(v=>v&&v!=='All OK'))],at=av.length?av.join(', '):'All OK';R.forEach(r=>{if(cl.lots.includes(r.id)&&!r.ap)r.ap=at})}R.forEach(r=>{if(cl.lots.includes(r.id))r.st=q.st});save();saveQ();draw();
