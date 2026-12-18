@@ -341,9 +341,10 @@ function nwu(i){const f=document.querySelector(`[data-s="${i}_0"]`);if(!f)return
  const miss=Array.from({length:ns()},(_,j)=>j).filter(j=>isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim()).length;
  w.textContent=`⚠ ${ngc(i)} NO-GO in ${P[cl.part][i][0]} (more than ${NGL}). Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for every NO-GO piece.`+` ${miss} left.`}
 let RMM={},SU=null;
+const SUON=p=>/insert/i.test(p||'');
 const SUG=p=>/insert/i.test(p)?{n:10,d:'2 U-shaped snap gauges, 2 plug gauges with GO / NO-GO labels, 2 knurled pin plug gauges, 2 black thread plug gauges, 1 large U-shaped slot gauge, 1 small slotted gauge block'}:null;
 const sutools=()=>[...new Set(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate/i.test(m)))];
-function sudraw(){const e=$('#su');if(!e)return;if(!cl){e.innerHTML='';return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok;$('#prm').hidden=!ok;
+function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok;$('#prm').hidden=!ok;
  e.innerHTML=`<div class="sub">${ok?'✓ Setup photo checked':'Step 1: Setup photo'}</div>`+(ok?'':`<p class="mu">Place ${coil?'the wire coil':'<b>'+n+' pieces</b> of '+esc(cl.part)} and the tools (${esc(sutools().join(', ')||'-')}${SUG(cl.part)?', all '+SUG(cl.part).n+' gauges':''}) on the table, then take a live photo. Inspection opens after the photo is checked.</p>`)
   +(SU?`<div class="sur ${SU.busy?'wait':SU.ok?'ok':'bad'}">${SU.img?`<img src="${SU.img}" alt="Setup photo">`:''}<div>${SU.busy?'Checking photo…':esc(SU.msg)}</div></div>`:'')
   +(SU&&SU.busy?'':`<button type="button" class="${ok?'':'p'}" onclick="sucam()">${SU?'Retake setup photo':'📷 Take setup photo'}</button>`)
@@ -446,7 +447,7 @@ function sq(){
   if([qr,qa,qw,qj,qs].some(v=>v<0))return alert('Quantity cannot be negative');
   if(!qr)return alert('Enter Qty. Received');
   {const b=+(qr-qa-qw-qj-qs).toFixed(3);if(b>0)return alert('Balance '+nf(b)+' '+cl.u+': mark it as Rejected, Rework or Short');if(b<0)return alert('Total is more than Qty. Received')}
-  if(!SU||!SU.ok)return alert('Take the setup photo first (sample pieces and tools on the table)');
+  if(SUON(cl.part)&&(!SU||!SU.ok))return alert('Take the setup photo first (sample pieces and tools on the table)');
   {const n=ns();for(const [i,x] of P[cl.part].entries())if(x[3]==='btn'){for(let j=0;j<n;j++)if(!ob[i+'_'+j])return alert(`${x[0]}: mark OK / Not OK for piece ${j+1}`);for(const j of rnd[i]||[])if(!ph[i+'_'+j])return alert(`${x[0]}: live photo of piece ${j+1} required`)}}
   {const n=ns();for(const [i,x] of P[cl.part].entries())if(ngn(i))for(let j=0;j<n;j++)if(isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim())return alert(`${x[0]}: more than ${NGL} NO-GO. Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for NO-GO piece ${j+1}`)}
   {const n=ns();for(const [i,x] of P[cl.part].entries())for(let j=0;j<n;j++)if(!String(ob[i+'_'+j]==null?'':ob[i+'_'+j]).trim())return alert(`${x[0]}: piece ${j+1} not checked. All ${n} pieces must be inspected.`)}
