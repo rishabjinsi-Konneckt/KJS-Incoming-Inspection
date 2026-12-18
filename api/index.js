@@ -354,6 +354,7 @@ async function setupCheck_(req) {
   const part = str_(req.part), n = Math.max(1, Math.min(200, parseInt(req.n, 10) || 40));
   const tools = (Array.isArray(req.tools) ? req.tools : []).map(str_).filter(Boolean).slice(0, 8);
   const coil = /wire/i.test(part);
+  const ng = Math.max(0, Math.min(30, parseInt(req.gauges, 10) || 0)), gdesc = str_(req.gaugeDesc);
   const { z } = await import('zod');
   const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
   const Result = z.object({
@@ -362,6 +363,7 @@ async function setupCheck_(req) {
     piece_count: z.number().int(),
     tools_seen: z.array(z.string()),
     tools_ok: z.boolean(),
+    gauge_count: z.number().int(),
     note: z.string(),
   });
   const client = await ai_();
@@ -373,6 +375,7 @@ async function setupCheck_(req) {
       ? 'This is wire on a coil/spool, so do not count pieces: set piece_count to 0. Check that the wire coil is visible.\n'
       : 'Expected: ' + n + ' loose sample pieces of this part on the table. Count every piece you can see, one by one; ' +
         'pieces in a tray or grid are easiest. Count only pieces of this part, not other objects.\n') +
+    (ng ? 'A set of ' + ng + ' gauges for this part must also be on the table' + (gdesc ? ' (' + gdesc + ')' : '') + '. Count the gauges you can see in gauge_count (do not count the Vernier caliper).\n' : 'Set gauge_count to 0.\n') +
     'Tools that must be visible: ' + (tools.length ? tools.join(', ') : 'none') + '. A tool written as "A / B" means either A or B is enough.\n\n' +
     'part_seen: what parts you see, in a few words. part_matches: true if the pieces look like the named part ' +
     '(for example brass inserts are small brass tubes, brass nuts are hexagon brass nuts, nylon nuts are plastic wing nuts). ' +
@@ -393,12 +396,14 @@ async function setupCheck_(req) {
   const r = res.parsed_output;
   if (!r) throw new Error('AI gave no answer. Take the photo again.');
   const countOk = coil || r.piece_count >= n - 2;   // 1-2 pieces miscount is accepted (Rishab, 2026-12-18)
-  const ok = !!(r.part_matches && r.tools_ok && countOk);
+  const gaugeOk = !ng || r.gauge_count >= ng - 2;
+  const ok = !!(r.part_matches && r.tools_ok && countOk && gaugeOk);
   const why = [];
   if (!r.part_matches) why.push('Part does not look like ' + part + ' (seen: ' + r.part_seen + ')');
   if (!coil && !countOk) why.push('Only ' + r.piece_count + ' pieces found, place ' + n);
+  if (!gaugeOk) why.push('Only ' + r.gauge_count + ' gauges found, place all ' + ng + ' gauges');
   if (!r.tools_ok) why.push('Required tools not all visible (' + (tools.join(', ') || '-') + ')');
-  return { ok: ok, count: coil ? null : r.piece_count, n: n, part_seen: r.part_seen, tools_seen: r.tools_seen,
+  return { ok: ok, count: coil ? null : r.piece_count, n: n, gauges: ng ? r.gauge_count : null, part_seen: r.part_seen, tools_seen: r.tools_seen,
     note: ok ? r.note : why.join('. ') + '.', at: nowIST_() };
 }
 
