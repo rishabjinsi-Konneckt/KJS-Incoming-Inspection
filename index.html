@@ -341,11 +341,12 @@ function nwu(i){const f=document.querySelector(`[data-s="${i}_0"]`);if(!f)return
  const miss=Array.from({length:ns()},(_,j)=>j).filter(j=>isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim()).length;
  w.textContent=`⚠ ${ngc(i)} NO-GO in ${P[cl.part][i][0]} (more than ${NGL}). Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for every NO-GO piece.`+` ${miss} left.`}
 let RMM={},SU=null;
+const SUAI=false; // AI photo check off (no API credits); set true after adding ANTHROPIC_API_KEY in Vercel
 const SUON=p=>/insert/i.test(p||'');
 const SUG=p=>/insert/i.test(p)?{n:10,d:'2 U-shaped snap gauges, 2 plug gauges with GO / NO-GO labels, 2 knurled pin plug gauges, 2 black thread plug gauges, 1 large U-shaped slot gauge, 1 small slotted gauge block'}:null;
 const sutools=()=>[...new Set(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate/i.test(m)))];
 function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok;$('#prm').hidden=!ok;
- e.innerHTML=`<div class="sub">${ok?'✓ Setup photo checked':'Step 1: Setup photo'}</div>`+(ok?'':`<p class="mu">Place ${coil?'the wire coil':'<b>'+n+' pieces</b> of '+esc(cl.part)} and the tools (${esc(sutools().join(', ')||'-')}${SUG(cl.part)?', all '+SUG(cl.part).n+' gauges':''}) on the table, then take a live photo. Inspection opens after the photo is checked.</p>`)
+ e.innerHTML=`<div class="sub">${ok?(SUAI?'✓ Setup photo checked':'✓ Setup photo taken'):'Step 1: Setup photo'}</div>`+(ok?'':`<p class="mu">Place ${coil?'the wire coil':'<b>'+n+' pieces</b> of '+esc(cl.part)} and the tools (${esc(sutools().join(', ')||'-')}${SUG(cl.part)?', all '+SUG(cl.part).n+' gauges':''}) on the table, then take a live photo. Inspection opens after the photo is ${SUAI?'checked':'taken'}.</p>`)
   +(SU?`<div class="sur ${SU.busy?'wait':SU.ok?'ok':'bad'}">${SU.img?`<img src="${SU.img}" alt="Setup photo">`:''}<div>${SU.busy?'Checking photo…':esc(SU.msg)}</div></div>`:'')
   +(SU&&SU.busy?'':`<button type="button" class="${ok?'':'p'}" onclick="sucam()">${SU?'Retake setup photo':'📷 Take setup photo'}</button>`)
   +(SU&&SU.err?` <button type="button" onclick="suskip()">Continue without AI check</button>`:'')}
@@ -357,7 +358,9 @@ $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||
  let im;try{im=await ldi(f)}catch(x){return alert('Could not read the photo. Try again.')}
  const n=ns(),t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const big=shrink(im,1600).toDataURL('image/jpeg',.8),sm=shrink(im,800).toDataURL('image/jpeg',.6),part=cl.part;
- delete ph.S;SU={busy:true,img:sm,t,n};sudraw();
+ delete ph.S;
+ if(!SUAI){SU={ok:true,img:sm,t,n,msg:'Photo saved in the report. Senior to verify pieces, Vernier and gauges from the photo.'};ph.S={u:sm,t:t+' · Setup photo ('+n+' pcs + tools) · verify manually'};return sudraw()}
+ SU={busy:true,img:sm,t,n};sudraw();
  try{const r=await api('setupCheck',{image:big,part,n,tools:sutools(),gauges:SUG(part)?SUG(part).n:0,gaugeDesc:SUG(part)?SUG(part).d:''});if(!cl||cl.part!==part)return;
   SU={ok:r.ok,img:sm,t,n,msg:r.ok?(r.count!=null?`${r.count} pieces found${r.gauges!=null?', '+r.gauges+' gauges':''}, tools OK. `:'Coil and tools OK. ')+(r.note&&r.note!=='OK'?r.note:''):r.note};
   if(r.ok)ph.S={u:sm,t:t+' · AI: '+(r.count!=null?r.count+'/'+n+' pcs, ':'')+'tools OK'}}
