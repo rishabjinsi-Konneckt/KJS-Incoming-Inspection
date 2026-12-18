@@ -1,0 +1,9 @@
+{
+  "name": "kjs-incoming-inspection",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "zod": "^4.1.0"
+  }
+}

@@ -336,6 +336,72 @@ async function sync_(ops) {
   return { done: done, at: nowIST_() };
 }
 
+/* ================= AI setup check (photo of sample pieces + tools) ================= */
+
+let AI = null;   // Anthropic client, reused while warm
+async function ai_() {
+  if (AI) return AI;
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error('AI_NOT_SET_UP');
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  AI = new Anthropic();
+  return AI;
+}
+
+async function setupCheck_(req) {
+  const img = String(req.image || '');
+  const m = img.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) throw new Error('No photo received');
+  const part = str_(req.part), n = Math.max(1, Math.min(200, parseInt(req.n, 10) || 40));
+  const tools = (Array.isArray(req.tools) ? req.tools : []).map(str_).filter(Boolean).slice(0, 8);
+  const coil = /wire/i.test(part);
+  const { z } = await import('zod');
+  const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
+  const Result = z.object({
+    part_seen: z.string(),
+    part_matches: z.boolean(),
+    piece_count: z.number().int(),
+    tools_seen: z.array(z.string()),
+    tools_ok: z.boolean(),
+    note: z.string(),
+  });
+  const client = await ai_();
+  const prompt =
+    'This photo is taken by a quality inspector at an incoming-material inspection table in a hose-fitting factory, ' +
+    'just before inspecting a sample. Check the photo and fill the fields.\n\n' +
+    'Part to be inspected: ' + part + '.\n' +
+    (coil
+      ? 'This is wire on a coil/spool, so do not count pieces: set piece_count to 0. Check that the wire coil is visible.\n'
+      : 'Expected: ' + n + ' loose sample pieces of this part on the table. Count every piece you can see, one by one; ' +
+        'pieces in a tray or grid are easiest. Count only pieces of this part, not other objects.\n') +
+    'Tools that must be visible: ' + (tools.length ? tools.join(', ') : 'none') + '. A tool written as "A / B" means either A or B is enough.\n\n' +
+    'part_seen: what parts you see, in a few words. part_matches: true if the pieces look like the named part ' +
+    '(for example brass inserts are small brass tubes, brass nuts are hexagon brass nuts, nylon nuts are plastic wing nuts). ' +
+    'tools_seen: the measuring tools you can see. tools_ok: true only if every required tool is visible. ' +
+    'note: one short sentence in simple English for the inspector, saying what is missing or wrong, or "OK" if nothing is.';
+  const res = await client.beta.messages.parse({
+    model: 'claude-opus-5-5',
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'medium', format: betaZodOutputFormat(Result) },
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+      { type: 'text', text: prompt },
+    ] }],
+  });
+  if (res.stop_reason === 'refusal') throw new Error('AI could not check this photo. Take the photo again.');
+  const r = res.parsed_output;
+  if (!r) throw new Error('AI gave no answer. Take the photo again.');
+  const countOk = coil || r.piece_count >= n - 2;   // 1-2 pieces miscount is accepted (Rishab, 2026-12-18)
+  const ok = !!(r.part_matches && r.tools_ok && countOk);
+  const why = [];
+  if (!r.part_matches) why.push('Part does not look like ' + part + ' (seen: ' + r.part_seen + ')');
+  if (!coil && !countOk) why.push('Only ' + r.piece_count + ' pieces found, place ' + n);
+  if (!r.tools_ok) why.push('Required tools not all visible (' + (tools.join(', ') || '-') + ')');
+  return { ok: ok, count: coil ? null : r.piece_count, n: n, part_seen: r.part_seen, tools_seen: r.tools_seen,
+    note: ok ? r.note : why.join('. ') + '.', at: nowIST_() };
+}
+
 /* ================= request handling ================= */
 
 async function handle_(req) {
@@ -347,6 +413,7 @@ async function handle_(req) {
     case 'grns': return { grns: await grns_(), at: nowIST_() };
     case 'photos': return photos_(req.id);
     case 'sync': return serial_(() => sync_(req.ops));
+    case 'setupCheck': return setupCheck_(req);
     case 'ping': return { ok: true, at: nowIST_() };
     default: throw new Error('Unknown action: ' + req.fn);
   }
@@ -370,4 +437,4 @@ module.exports = async function (req, res) {
   }
   res.end(JSON.stringify(out));
 };
-module.exports._test = { handle_, isoDate_, partName_, reset: () => { TOKEN = null; META = null; } };
+module.exports._test = { handle_, isoDate_, partName_, setAI: c => { AI = c; }, reset: () => { TOKEN = null; META = null; } };
