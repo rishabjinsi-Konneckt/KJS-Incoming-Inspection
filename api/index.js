@@ -395,16 +395,22 @@ async function claude_(prompt, mime, data, Result, fmt) {
 /* Google Gemini (free tier key from aistudio.google.com, env GEMINI_API_KEY; optional GEMINI_MODEL). */
 const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
 let GMODEL = null;
-async function gfetch_(path, body) {
-  const r = await fetch(GBASE + path, { method: body ? 'POST' : 'GET',
+async function gfetch_(path, body, ms) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 15000);
+  let r;
+  try {
+    r = await fetch(GBASE + path, { signal: ac.signal, method: body ? 'POST' : 'GET',
     headers: { 'x-goog-api-key': String(process.env.GEMINI_API_KEY).trim(), 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  return { status: r.status, j };
+    const j = await r.json().catch(() => ({}));
+    return { status: r.status, j };
+  } catch (e) {
+    return { status: 504, j: { error: { message: 'no answer in time' } } };
+  } finally { clearTimeout(tm); }
 }
 async function gmodels_() {
   if (GMODEL) return GMODEL;
-  const { status, j } = await gfetch_('models?pageSize=1000');
+  const { status, j } = await gfetch_('models?pageSize=1000', null, 5000);
   if (status !== 200) throw new Error('Gemini key not working (' + ((j.error && j.error.message) || status) + ')');
   const v = n => parseFloat(n.replace('models/gemini-', '')) || 0;
   const ok = (j.models || []).map(x => x).filter(x => /^models\/gemini-[\d.]+-flash(-lite)?(-latest)?$/.test(x.name) &&
@@ -428,11 +434,12 @@ async function gemini_(prompt, mime, data) {
   const t0 = Date.now(), tried = []; let res = null;
   for (const model of list.slice(0, 7)) {
     for (let k = 0; k < 2; k++) {
-      if (Date.now() - t0 > 48000) break;
-      res = await gfetch_('models/' + model + ':generateContent', body);
+      const left = 45000 - (Date.now() - t0);
+      if (left < 4000) break;
+      res = await gfetch_('models/' + model + ':generateContent', body, Math.min(20000, left));
       tried.push(model.replace('gemini-', '') + ' ' + res.status);
-      if (res.status === 200 || res.status === 404 || res.status === 400 || res.status === 403) break;
-      await wait_(2500);
+      if (res.status === 200 || res.status === 404 || res.status === 400 || res.status === 403 || res.status === 504) break;
+      await wait_(1500);
     }
     if (res.status === 200) break;
     if (res.status === 400 || res.status === 403) break;
