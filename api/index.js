@@ -485,8 +485,9 @@ async function setupCheck_(req) {
     'Part to be inspected: ' + part + '.\n' +
     (coil
       ? 'This is wire on a coil/spool, so do not count pieces: set piece_count to 0. Check that the wire coil is visible.\n'
-      : 'Expected: ' + n + ' loose sample pieces of this part on the table. Count every piece you can see, one by one; ' +
-        'pieces in a tray or grid are easiest. Count only pieces of this part, not other objects.\n') +
+      : 'Count the sample pieces of this part on the table. You are NOT told how many there should be: count only what you ' +
+        'really see, one by one, and never guess or round. If they are in rows or a grid, count each row and add the rows up. ' +
+        'Count only pieces of this part, not gauges, tools or other objects. Put the exact count in piece_count.\n') +
     (ng ? 'A set of ' + ng + ' gauges for this part must also be on the table' + (gdesc ? ' (' + gdesc + ')' : '') + '. Count the gauges you can see in gauge_count (do not count the Vernier caliper).\n' : 'Set gauge_count to 0.\n') +
     'Tools that must be visible: ' + (tools.length ? tools.join(', ') : 'none') + '. A tool written as "A / B" means either A or B is enough.\n\n' +
     'part_seen: what parts you see, in a few words. part_matches: true if the pieces look like the named part ' +
