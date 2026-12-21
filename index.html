@@ -151,7 +151,7 @@ td.l{text-align:left}
 <button class="p" id="sv" onclick="add()">Save Entry</button><button id="ce" onclick="cedit()" style="display:none;width:100%;margin-top:8px">Cancel Edit</button></div></div>
 
 <div id="sum" hidden></div>
-<div class="cd"><h2><span class="num">2</span>Received material</h2><div class="flt"><div class="fl1"><input id="fq" type="search" placeholder="🔍 Search GRN, supplier, part" oninput="draw()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="ff" onchange="draw()"></label><label>To<input type="date" id="ft" onchange="draw()"></label><button type="button" onclick="fclr()">Clear</button></div><div class="mu fcn" id="fcn"></div></div><div id="list"></div></div>
+<div class="cd"><h2><span class="num">2</span>Received material</h2><div class="flt" hidden><div class="fl1"><input id="fq" type="search" placeholder="🔍 Search GRN, supplier, part" oninput="draw()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="ff" onchange="draw()"></label><label>To<input type="date" id="ft" onchange="draw()"></label><button type="button" onclick="fclr()">Clear</button></div><div class="mu fcn" id="fcn"></div></div><div id="list"></div></div>
 
 <div class="cd" id="repcd"><div class="ph"><h2>F-QA-21 Report</h2><button onclick="pr('repcd')">Print</button></div>
 <div class="pt"><b>RAW MATERIAL INSPECTION REPORT</b> · KJS Technocrats Industries · Fmt No: F-QA-21 · Rev. No. 00 · Eff. Date 01.04.2019</div>
