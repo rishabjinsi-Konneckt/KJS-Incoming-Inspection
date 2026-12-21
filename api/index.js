@@ -423,21 +423,24 @@ async function gemini_(prompt, mime, data) {
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 } };
   // Free models are often busy (503) or rate limited (429): retry once, then move to the next Flash model.
   let list = [process.env.GEMINI_MODEL ? String(process.env.GEMINI_MODEL).trim() : 'gemini-2.5-flash'];
-  try { list = list.concat((await gmodels_()).filter(x => x !== list[0])); } catch (e) { if (/key not working/.test(e.message)) throw e; }
-  const t0 = Date.now(); let res = null, busy = 0;
-  for (const model of list.slice(0, 5)) {
+  try { list = list.concat(await gmodels_()); } catch (e) { if (/key not working/.test(e.message)) throw e; }
+  list = [...new Set(list.concat(['gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.0-flash']))];
+  const t0 = Date.now(), tried = []; let res = null;
+  for (const model of list.slice(0, 7)) {
     for (let k = 0; k < 2; k++) {
-      if (Date.now() - t0 > 45000) break;
+      if (Date.now() - t0 > 48000) break;
       res = await gfetch_('models/' + model + ':generateContent', body);
+      tried.push(model.replace('gemini-', '') + ' ' + res.status);
       if (res.status === 200 || res.status === 404 || res.status === 400 || res.status === 403) break;
-      busy++; await wait_(1500);
+      await wait_(2500);
     }
     if (res.status === 200) break;
     if (res.status === 400 || res.status === 403) break;
   }
   if (!res || res.status !== 200) {
-    if (res && (res.status === 429 || res.status >= 500)) throw new Error('Free AI is busy right now. Retake the photo after a minute, or continue without AI check.');
-    throw new Error('Gemini error: ' + ((res && res.j.error && res.j.error.message) || (res && res.status)));
+    console.log('gemini failed', tried.join(', '), res && JSON.stringify(res.j).slice(0, 500));
+    if (res && (res.status === 429 || res.status >= 500)) throw new Error('Free AI is busy right now. Retake the photo after a minute, or continue without AI check. [' + tried.join(', ') + ']');
+    throw new Error('Gemini error: ' + ((res && res.j.error && res.j.error.message) || (res && res.status)) + ' [' + tried.join(', ') + ']');
   }
   const c = (res.j.candidates || [])[0];
   const txt = c && c.content && (c.content.parts || []).map(p => p.text || '').join('');
