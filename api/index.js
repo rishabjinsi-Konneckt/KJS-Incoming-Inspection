@@ -302,11 +302,38 @@ async function put_(k, rec) {
   } else {
     await append_(k, [line]);
   }
+  const rowNo = at >= 0 ? at + 2 : rows.length + 2;
   if (photoRows) {
     const prow = await readTab_('P');
     await deleteRows_('P', prow.map((x, i) => String(x[0]) === id ? i + 2 : 0).filter(Boolean));
     await append_('P', photoRows);
   }
+  if (k === 'Q' && rec.ph && rec.ph.S) await setupCell_(id, rowNo);
+}
+
+/* Setup photo is not printed; it is shown beside the report row in the sheet (columns after the data column). */
+const HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || 'kjs-incoming-inspection.vercel.app';
+let PHEAD = false;
+async function setupCell_(id, rowNo) {
+  const col = String.fromCharCode(65 + TABS.Q.head.length);          // first column after "Data (do not edit)"
+  const col2 = String.fromCharCode(66 + TABS.Q.head.length);
+  const url = 'https://' + HOST + '/api?img=' + encodeURIComponent(id) + '&k=S';
+  const data = [{ range: q_(TABS.Q.name) + '!' + col + rowNo + ':' + col2 + rowNo,
+    values: [['=IMAGE("' + url + '")', '=HYPERLINK("' + url + '","Open setup photo")']] }];
+  if (!PHEAD) data.push({ range: q_(TABS.Q.name) + '!' + col + '1:' + col2 + '1', values: [['Setup Photo', 'Setup Photo Link']] });
+  await gapi_(QC_ID, '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data } });
+  PHEAD = true;
+}
+
+/* GET /api?img=<report id>&k=S : the saved photo as a JPEG, for the sheet's IMAGE() cell. */
+async function sendImg_(req, res) {
+  const u = new URL(req.url, 'http://x'), id = u.searchParams.get('img'), k = u.searchParams.get('k') || 'S';
+  const ph = (await photos_(id))[k];
+  const m = ph && /^data:(image\/[a-z]+);base64,(.+)$/.exec(ph.u || '');
+  if (!m) { res.statusCode = 404; return res.end('Photo not found'); }
+  res.setHeader('Content-Type', m[1]);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.end(Buffer.from(m[2], 'base64'));
 }
 
 async function del_(k, id) {
@@ -425,6 +452,9 @@ async function handle_(req) {
 }
 
 module.exports = async function (req, res) {
+  if (req.method === 'GET' && /[?&]img=/.test(req.url || '')) {
+    try { return await sendImg_(req, res); } catch (err) { res.statusCode = 500; return res.end('Error'); }
+  }
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.statusCode = 405; return res.end(JSON.stringify({ ok: false, error: 'Use POST' })); }
