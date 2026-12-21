@@ -87,6 +87,12 @@ td.l{text-align:left}
 .foot{text-align:center}
 @media print{
  @page{size:A4 landscape;margin:10mm}
+ @page port{size:A4 portrait;margin:10mm}
+ @page land{size:A4 landscape;margin:8mm}
+ body.pr #r02.tp{page:port}
+ body.pr #r02 .ph{display:none}
+ body.pr .q2pl{page:land}
+ body.pr .q2pl .q2t td,body.pr .q2pl .q2t th{padding-top:1px;padding-bottom:1px;line-height:1.15}
  body.pr{padding:0}
  body.pr .top,body.pr .bnav,body.pr main>p,.dn,body.pr .view>*:not(.tp){display:none}
  body.pr{background:#fff;color:#000}
@@ -463,15 +469,25 @@ function sq(){
 function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);$('#r02').hidden=false;$('#r02').scrollIntoView();if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
 async function lph(q){try{const m=await api('photos',{id:q.id});for(const k in m)if(q.ph[k])q.ph[k].u=m[k].u;const v=Q.find(x=>x.id===q.id);if(v&&!$('#r02').hidden&&$('#rbody').innerHTML.includes('Loading photo'))$('#rbody').innerHTML=repq(v)}catch(e){sst('err','Photos could not load: '+e.message)}}
 function repq(q){
-  const c=(a,b)=>`<td class="l"><b>${a}</b> ${esc(b)}</td>`,W='style="min-width:0"',np=Math.max(1,Math.ceil(q.n/10)),u=q.qu||'';
-  const cell=(i,j)=>{if(j>=q.n)return '<td></td>';const v=q.ob[i+'_'+j]+(q.nv&&q.nv[i+'_'+j]?' '+q.nv[i+'_'+j]:'');return `<td style="${String(v||'').length<=6?'white-space:nowrap;':''}font-size:10px;padding-left:1px;padding-right:1px${/^(NO-GO|Not OK)/.test(v)?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
-  const page=p=>{const s0=p*10;
-    let h=`<div class="q2p"${p?' style="break-before:page;margin-top:18px"':''}><div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT${np>1?` <span style="font-weight:400;font-size:11px">(Page ${p+1} of ${np})</span>`:''}<span style="float:right;font-weight:400;font-size:11px">Fmt No: F-QA-02 · Rev. No.: 00 · Eff. Date: 01.04.2019</span></div><div class="sc"><table ${W} class="q2t"><tr>${c('DATE:',fd(q.date))}${c('PART NAME:',q.part)}</tr><tr>${c('VENDOR NAME:',q.vendor)}${c('OPERATION:',q.op)}</tr><tr>${c('INVOICE / CHALLAN NO.:',q.ch)}${q.part==='SS WIRE 304'?'<td></td>':c('DRG. NO.:',q.drg)}</tr><tr>${c('P.O. No.:',q.po)}${c('SAMPLE SIZE:',q.n)}</tr><tr>${c('MATERIAL GRADE:',q.grade)}${c('GRN NO.:',q.grn||'')}</tr></table>`;
-    h+=`<table class="q2t" style="margin-top:6px;min-width:640px;table-layout:fixed;width:100%"><colgroup><col style="width:5%"><col style="width:14%"><col style="width:12%"><col style="width:12%">${'<col style="width:4.9%">'.repeat(10)}<col style="width:8%"></colgroup><tr><th rowspan="2">S.NO.</th><th rowspan="2">PARAMETER</th><th rowspan="2">SPECIFIED DIMENSION</th><th rowspan="2">CHECKING METHOD</th><th colspan="10">OBSERVATION</th><th rowspan="2">REMARKS</th></tr><tr>${Array.from({length:10},(_,j)=>`<th>${s0+j<q.n?s0+j+1:''}</th>`).join('')}</tr>`;
-    h+=q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td><td class="l">${esc(x[1])}</td><td class="l">${esc(x[2])}</td>${Array.from({length:10},(_,j)=>cell(i,s0+j)).join('')}<td class="l">${p?'':esc(q.rm[i])}</td></tr>`).join('')+'</table>';
-    h+=`<table class="q2t" style="margin-top:6px;min-width:640px"><tr><td class="l"><b>QTY. RECEIVED</b> ${q.qr} ${u}</td><td class="l"><b>QTY. ACCEPTED</b> ${q.qa} ${u}</td><td class="l"><b>QTY. FOR REWORK</b> ${q.qw} ${u}</td><td class="l"><b>QTY. REJECTED</b> ${q.qj} ${u}</td><td class="l"><b>QTY. SHORT</b> ${q.qs||0} ${u}</td></tr><tr><td class="l" colspan="5"><b>Conclusion:</b> ${esc(q.cn)}</td></tr><tr><td class="l" colspan="5"><b>REVIEWED BY:</b> ${esc(q.rb)}</td></tr></table></div></div>`;
-    return h};
-  let h=Array.from({length:np},(_,p)=>page(p)).join('');
+  /* Paper format: page 1 portrait = pieces 1-5 + remarks + qty; next pages landscape = pieces 6-40 (35 per row), 8 parameters per page */
+  const c=(a,b)=>`<td class="l"><b>${a}</b> ${esc(b)}</td>`,W='style="min-width:0"',u=q.qu||'',F1=5,FC=35,PB=8;
+  const ex=Math.max(0,q.n-F1),cg=ex?Math.ceil(ex/FC):0,pg=Math.ceil(q.rows.length/PB),np=1+cg*pg,P2=n=>String(n).padStart(2,'0'),pn=k=>`${P2(k)} OF ${P2(np)}`;
+  const fe=R.find(r=>(q.lots||[]).includes(r.id)||r.id==q.lot)||{};
+  const val=(i,j)=>(q.ob[i+'_'+j]||'')+(q.nv&&q.nv[i+'_'+j]?' '+q.nv[i+'_'+j]:'');
+  const cell=(i,j)=>{if(j>=q.n)return '<td></td>';const v=val(i,j);return `<td style="${String(v).length<=6?'white-space:nowrap;':''}font-size:10px;padding-left:1px;padding-right:1px${/^(NO-GO|Not OK|NOT OK)/.test(v)?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
+  const sc=(i,j,rs)=>{if(j>=q.n)return `<td rowspan="${rs}"></td>`;let v=val(i,j);const bad=/^(NO-GO|Not OK|NOT OK)/.test(v);v=v.replace(/^NO-GO/,'NG').replace(/^NOT OK|^Not OK/,'NOK').replace(/^All OK$/,'OK');return `<td rowspan="${rs}" style="font-size:8px;padding:1px 0;text-align:center;word-break:break-word${bad?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
+  const head=k=>`<div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT<span style="float:right;font-weight:400;font-size:11px">Fmt No: F-QA-02 · Rev. No.: 00 · Eff. Date: 01.04.2019</span></div>`;
+  const n1=Math.min(F1,q.n);
+  let h=`<div class="q2p q2p1">${head(1)}<div class="sc"><table ${W} class="q2t"><tr>${c('DATE:',fd(q.date))}${c('PART NAME:',q.part)}</tr><tr>${c('VENDOR NAME:',q.vendor)}${c('OPERATION:',q.op)}</tr><tr>${c('INVOICE / CHALLAN NO.:',q.ch)}${q.part==='SS WIRE 304'?c('MATERIAL GRADE:',q.grade):c('DRG. NO.:',q.drg)}</tr><tr>${c('P.O. No.:',q.po)}${c('LOT NO./INWARD NO.:',q.grn||'')}</tr><tr>${c('SAMPLE SIZE:',q.n+' PCS')}${c('PAGE NO.:',pn(1))}</tr></table>`;
+  h+=`<table class="q2t" style="margin-top:6px;min-width:560px;table-layout:fixed;width:100%"><colgroup><col style="width:7%"><col style="width:20%"><col style="width:15%"><col style="width:14%">${`<col style="width:${(30/F1).toFixed(2)}%">`.repeat(F1)}<col style="width:14%"></colgroup><tr><th rowspan="2">S.NO.</th><th rowspan="2">PARAMETER</th><th rowspan="2">SPECIFIED DIMENSION</th><th rowspan="2">CHECKING METHOD</th><th colspan="${F1}">OBSERVATION</th><th rowspan="2">REMARKS</th></tr><tr>${Array.from({length:F1},(_,j)=>`<th>${j<q.n?j+1:''}</th>`).join('')}</tr>`;
+  h+=q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td><td class="l">${esc(x[1])}</td><td class="l">${esc(x[2])}</td>${Array.from({length:F1},(_,j)=>cell(i,j)).join('')}<td class="l">${esc(q.rm[i])}</td></tr>`).join('')+'</table>';
+  h+=`<table class="q2t" style="margin-top:6px;min-width:560px"><tr><td class="l"><b>QTY. RECEIVED</b> ${q.qr} ${u}</td><td class="l"><b>QTY. ACCEPTED</b> ${q.qa} ${u}</td><td class="l"><b>QTY. FOR REWORK</b> ${q.qw} ${u}</td><td class="l"><b>QTY. REJECTED</b> ${q.qj} ${u}</td><td class="l"><b>QTY. SHORT</b> ${q.qs||0} ${u}</td></tr><tr><td class="l" colspan="5"><b>Conclusion:</b> ${esc(q.cn)}</td></tr><tr><td class="l" colspan="5"><b>REVIEWED BY:</b> ${esc(q.rb)}</td></tr></table></div></div>`;
+  let k=1;
+  for(let g=0;g<cg;g++)for(let b=0;b<pg;b++){k++;const s0=F1+g*FC,rows=q.rows.slice(b*PB,b*PB+PB);
+    h+=`<div class="q2p q2pl" style="break-before:page;margin-top:18px">${head(k)}<div class="sc"><table ${W} class="q2t"><tr>${c('PART NAME:',q.part)}${c('INWARD NO. / LOT NO.:',q.grn||'')}${c('DATE:',fd(q.date))}${c('PAGE NO.:',pn(k))}</tr></table>`;
+    h+=`<table class="q2t" style="margin-top:6px;min-width:900px;table-layout:fixed;width:100%"><colgroup><col style="width:12%"><col style="width:12%">${`<col style="width:${(76/FC).toFixed(3)}%">`.repeat(FC)}</colgroup><tr><th>S.No.</th><th></th>${Array.from({length:FC},(_,j)=>`<th style="font-size:8px;padding:1px 0">${s0+j<q.n?s0+j+1:''}</th>`).join('')}</tr>`;
+    h+=rows.map((x,r)=>{const i=b*PB+r;return `<tr><td class="l" style="font-size:8px"><b>${i+1}.</b> PARAMETER</td><td class="l" style="font-size:8px"><b>${esc(x[0])}</b></td>${Array.from({length:FC},(_,j)=>sc(i,s0+j,3)).join('')}</tr><tr><td class="l" style="font-size:8px">SPECIFIED DIMENSION</td><td class="l" style="font-size:8px">${esc(x[1])}</td></tr><tr><td class="l" style="font-size:8px">CHECKING METHOD</td><td class="l" style="font-size:8px">${esc(x[2])}</td></tr>`}).join('')+'</table>';
+    h+=`<table class="q2t" style="margin-top:6px;min-width:900px"><tr><td class="l"><b>Prepared By:</b> ${esc(fe.by||'')}</td><td class="l"><b>Approved By:</b> ${esc(q.rb)}</td></tr></table><p style="font-size:9px;margin:4px 0 0">GO = OK, NG = NO-GO (value shown when measured), NOK = NOT OK</p></div></div>`}
   const pks=q.ph?Object.keys(q.ph).filter(i=>i!=='S'):[];
   if(pks.length)h+=`<div style="break-before:page;margin-top:14px"><b style="font-size:12px">LIVE PHOTOS · ${esc(q.part)} · ${esc(q.grn||'')} · ${fd(q.date)}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${pks.map(i=>`<figure style="margin:0;width:170px">${q.ph[i].u?`<img src="${q.ph[i].u}" style="width:100%;border-radius:4px">`:`<div style="height:120px;display:grid;place-items:center;background:#eee;color:#666;border-radius:4px;font-size:11px">${q.ph[i].s===0?'Photo not uploaded':'Loading photo…'}</div>`}<figcaption style="font-size:10px">${i==='S'?'<b>Setup photo</b>':`${+i.split('_')[0]+1}. ${esc((q.rows[i.split('_')[0]]||[''])[0])}${i.includes('_')?' · Piece '+(+i.split('_')[1]+1):''}`} · ${esc(q.ph[i].t)}</figcaption></figure>`).join('')}</div></div>`;
   return h;
