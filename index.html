@@ -75,7 +75,14 @@ table{border-collapse:collapse;width:100%;font-size:12px}#rt{min-width:900px}
 .yv{flex:1;min-width:0;margin:0!important;padding:6px 2px!important;min-height:34px!important;text-align:center;background:#fff6c9!important;border-color:#e0b100!important;color:#3d2f00!important}
 .nvi{flex:1;min-width:0;margin:2px 0 0!important;padding:4px 2px!important;min-height:30px!important;text-align:center;font-size:12px!important;background:#fff6c9!important;border-color:#c62828!important;color:#3d2f00!important}
 .nwm{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--ngb);color:var(--ng);font-size:13px;font-weight:600}.nwm.ok{background:var(--okb);color:var(--ok)}
-.su{margin-bottom:12px;padding:12px;border:2px dashed var(--pr);border-radius:12px}.su p{margin:4px 0 10px}.sur{display:flex;gap:10px;align-items:center;margin:8px 0;padding:8px;border-radius:8px;font-size:14px;font-weight:600}.sur img{width:84px;height:84px;object-fit:cover;border-radius:6px}.sur.ok{background:var(--okb);color:var(--ok)}.sur.bad{background:var(--ngb);color:var(--ng)}.sur.wait{background:var(--wab);color:var(--wa)}.su button{margin:0}
+.su{margin-bottom:12px;padding:12px 14px;border:1px solid var(--bd);border-left:4px solid var(--pr);border-radius:12px;background:var(--fi)}
+.suh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--bd);color:var(--mu)}
+.pill.ok{background:var(--okb);color:var(--ok)}.pill.bad{background:var(--ngb);color:var(--ng)}.pill.wait{background:var(--wab);color:var(--wa)}
+.suc{display:flex;flex-wrap:wrap;gap:6px}.suc span{font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--cd)}
+.su details{margin-top:4px;font-size:11px;font-weight:400;opacity:.8}.su summary{cursor:pointer}
+.sub2{display:flex;gap:8px;flex-wrap:wrap}.su button.lnk{background:none;border:0;color:var(--pk);text-decoration:underline;padding:4px 0;min-height:0}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spn .8s linear infinite;vertical-align:-1px}@keyframes spn{to{transform:rotate(360deg)}}.su p{margin:4px 0 10px}.sur{display:flex;gap:10px;align-items:center;margin:8px 0;padding:8px;border-radius:8px;font-size:14px;font-weight:600}.sur img{width:84px;height:84px;object-fit:cover;border-radius:6px}.sur.ok{background:var(--okb);color:var(--ok)}.sur.bad{background:var(--ngb);color:var(--ng)}.sur.wait{background:var(--wab);color:var(--wa)}.su button{margin:0}
 .okc{display:grid;gap:4px;min-width:0}.okc input{margin:0;padding:6px 2px;text-align:center;min-height:34px;font-size:13px}
 .ob select{padding:6px 2px;min-height:36px;font-size:13px;min-width:0;text-overflow:ellipsis}
 th,td{border:1px solid var(--bd);padding:5px 6px;text-align:center}
@@ -350,13 +357,15 @@ let RMM={},SU=null;
 const SUON=p=>/insert/i.test(p||'');
 const SUG=p=>/insert/i.test(p)?{n:9,d:'a set of 9 gauges such as U-shaped snap gauges, plug gauges with GO / NO-GO labels, knurled pin plug gauges, black thread plug gauges, a U-shaped slot gauge or a slotted gauge block'}:null;
 const sutools=()=>[...new Set(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate/i.test(m)))];
-function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok;$('#prm').hidden=!ok;
- e.innerHTML=`<div class="sub">${ok?(SU.man?'✓ Setup photo taken':'✓ Setup photo checked'):'Step 1: Setup photo'}</div>`+(ok?'':`<p class="mu">Place ${coil?'the wire coil':'<b>'+n+' pieces</b> of '+esc(cl.part)} and the tools (${esc(sutools().join(', ')||'-')}${SUG(cl.part)?', all '+SUG(cl.part).n+' gauges':''}) on the table, then take a live photo. Inspection opens after the photo is checked.</p>`)
-  +(SU?`<div class="sur ${SU.busy?'wait':SU.ok?'ok':'bad'}">${SU.img?`<img src="${SU.img}" alt="Setup photo">`:''}<div>${SU.busy?'Checking photo…':esc(SU.msg)}</div></div>`:'')
-  +(SU&&SU.busy?'':`<button type="button" class="${ok?'':'p'}" onclick="sucam()">${SU?'Retake setup photo':'📷 Take setup photo'}</button>`)
-  +(SU&&SU.err?` <button type="button" onclick="suskip()">Continue without AI check</button>`:'')}
+function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=!ok;
+ const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:SU.ok?[SU.man||SU.skip?'Photo saved':'Passed','ok']:[SU.err?'Not checked':'Retake','bad'];
+ const it=[coil?'Wire coil':n+' × '+cl.part].concat(sutools(),g?[g.n+' gauges']:[]);
+ e.innerHTML=`<div class="suh"><b>📷 Setup photo</b><span class="pill ${st[1]}">${st[0]}</span></div>`
+  +(ok?'':`<div class="suc">${it.map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="mu">Place these on the table and take a live photo.</p>`)
+  +(SU?`<div class="sur ${st[1]}">${SU.img?`<img src="${SU.img}" alt="Setup photo">`:''}<div>${SU.busy?'<span class="spin"></span> Checking photo…':esc(SU.msg)}${SU.det?`<details><summary>Details</summary>${esc(SU.det)}</details>`:''}</div></div>`:'')
+  +(SU&&SU.busy?'':`<div class="sub2"><button type="button" class="${ok?'lnk':'p'}" onclick="sucam()">${SU?'Retake photo':'Take setup photo'}</button>${SU&&SU.err?`<button type="button" onclick="suskip()">Continue without AI check</button>`:''}</div>`)}
 function sucam(){const c=$('#cam2');c.value='';c.click()}
-function suskip(){if(!SU||!SU.err)return;SU.ok=true;SU.msg='AI check not done ('+SU.err+'). Photo saved.';ph.S={u:SU.img,t:SU.t+' · AI check not done'};SU.err=null;sudraw()}
+function suskip(){if(!SU||!SU.err)return;SU.ok=true;SU.skip=1;SU.det=null;SU.msg='Photo saved without AI check. Senior to verify from the photo.';ph.S={u:SU.img,t:SU.t+' · AI check not done'};SU.err=null;sudraw()}
 function shrink(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
 $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!cl)return;
  if(Date.now()-f.lastModified>3*60*1000)return alert('Old photo not allowed. Take a live photo with the camera.');
@@ -365,9 +374,9 @@ $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||
  const big=shrink(im,1280).toDataURL('image/jpeg',.8),sm=shrink(im,800).toDataURL('image/jpeg',.6),part=cl.part;
  delete ph.S;SU={busy:true,img:sm,t,n};sudraw();
  try{const r=await api('setupCheck',{image:big,part,n,tools:sutools(),gauges:SUG(part)?SUG(part).n:0,gaugeDesc:SUG(part)?SUG(part).d:''});if(!cl||cl.part!==part)return;
-  SU={ok:r.ok,img:sm,t,n,msg:r.ok?(r.count!=null?`${r.count} pieces found${r.gauges!=null?', '+r.gauges+' gauges':''}, tools OK. `:'Coil and tools OK. ')+(r.note&&r.note!=='OK'?r.note:''):r.note};
+  SU={ok:r.ok,img:sm,t,n,msg:r.ok?'✓ '+(r.count!=null?`${r.count} pieces${r.gauges!=null?' · '+r.gauges+' gauges':''} · tools OK`:'Coil and tools OK'):r.note};
   if(r.ok)ph.S={u:sm,t:t+' · AI: '+(r.count!=null?r.count+'/'+n+' pcs, ':'')+'tools OK'}}
- catch(x){const m=String(x.message||x);if(m==='AI_NOT_SET_UP'){SU={ok:true,man:1,img:sm,t,n,msg:'Photo saved. Senior to verify pieces, Vernier and gauges from the photo.'};ph.S={u:sm,t:t+' · Setup photo ('+n+' pcs + tools) · verify manually'};return sudraw()}SU={ok:false,img:sm,t,n,err:m==='AI_NOT_SET_UP'?'AI not set up':'error',msg:m==='AI_NOT_SET_UP'?'AI check is not set up on the server yet.':'Could not check the photo: '+m}}
+ catch(x){const m=String(x.message||x);if(m==='AI_NOT_SET_UP'){SU={ok:true,man:1,img:sm,t,n,msg:'Photo saved. Senior to verify pieces, Vernier and gauges from the photo.'};ph.S={u:sm,t:t+' · Setup photo ('+n+' pcs + tools) · verify manually'};return sudraw()}SU={ok:false,img:sm,t,n,err:'error',msg:/busy/i.test(m)?'AI check is busy right now. Retake the photo in a minute, or continue without AI check.':'AI check could not run. Retake the photo, or continue without AI check.',det:m}}
  sudraw()});
 
 function arm(i){if(!cl||RMM[i])return;const x=P[cl.part][i];if(!x)return;const n=ns(),V=Array.from({length:n},(_,j)=>ob[i+'_'+j]).map(v=>v==null?'':String(v).trim()),f=V.filter(Boolean).length;let t='';
