@@ -374,6 +374,64 @@ async function ai_() {
   return AI;
 }
 
+async function claude_(prompt, mime, data, Result, fmt) {
+  const client = await ai_();
+  const res = await client.beta.messages.parse({
+    model: 'claude-opus-5-5',
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'medium', format: fmt(Result) },
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: mime, data: data } },
+      { type: 'text', text: prompt },
+    ] }],
+  });
+  if (res.stop_reason === 'refusal') throw new Error('AI could not check this photo. Take the photo again.');
+  if (!res.parsed_output) throw new Error('AI gave no answer. Take the photo again.');
+  return res.parsed_output;
+}
+
+/* Google Gemini (free tier key from aistudio.google.com, env GEMINI_API_KEY; optional GEMINI_MODEL). */
+const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
+let GMODEL = null;
+async function gfetch_(path, body) {
+  const r = await fetch(GBASE + path, { method: body ? 'POST' : 'GET',
+    headers: { 'x-goog-api-key': String(process.env.GEMINI_API_KEY).trim(), 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  return { status: r.status, j };
+}
+async function gmodel_() {
+  if (GMODEL) return GMODEL;
+  const { status, j } = await gfetch_('models?pageSize=1000');
+  if (status !== 200) throw new Error('Gemini key not working (' + ((j.error && j.error.message) || status) + ')');
+  const ok = (j.models || []).filter(x => /^models\/gemini-[\d.]+-flash(-latest)?$/.test(x.name) &&
+    (x.supportedGenerationMethods || []).includes('generateContent'));
+  ok.sort((a, b) => parseFloat(b.name.slice(14)) - parseFloat(a.name.slice(14)));
+  if (!ok.length) throw new Error('No Gemini Flash model available for this key');
+  return (GMODEL = ok[0].name.replace('models/', ''));
+}
+async function gemini_(prompt, mime, data) {
+  const schema = { type: 'OBJECT', properties: {
+      part_seen: { type: 'STRING' }, part_matches: { type: 'BOOLEAN' }, piece_count: { type: 'INTEGER' },
+      tools_seen: { type: 'ARRAY', items: { type: 'STRING' } }, tools_ok: { type: 'BOOLEAN' },
+      gauge_count: { type: 'INTEGER' }, note: { type: 'STRING' } },
+    required: ['part_seen', 'part_matches', 'piece_count', 'tools_seen', 'tools_ok', 'gauge_count', 'note'] };
+  const body = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: data } }, { text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 } };
+  let model = process.env.GEMINI_MODEL ? String(process.env.GEMINI_MODEL).trim() : 'gemini-2.5-flash';
+  let res = await gfetch_('models/' + model + ':generateContent', body);
+  if (res.status === 404 && !process.env.GEMINI_MODEL) { model = await gmodel_(); res = await gfetch_('models/' + model + ':generateContent', body); }
+  if (res.status === 429) throw new Error('Free AI limit reached for now. Try again after a minute, or continue without AI check.');
+  if (res.status !== 200) throw new Error('Gemini error: ' + ((res.j.error && res.j.error.message) || res.status));
+  const c = (res.j.candidates || [])[0];
+  const txt = c && c.content && (c.content.parts || []).map(p => p.text || '').join('');
+  let out; try { out = JSON.parse(txt); } catch (e) { out = null; }
+  if (!out) throw new Error('AI gave no answer. Take the photo again.');
+  return out;
+}
+
 async function setupCheck_(req) {
   const img = String(req.image || '');
   const m = img.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
@@ -382,6 +440,7 @@ async function setupCheck_(req) {
   const tools = (Array.isArray(req.tools) ? req.tools : []).map(str_).filter(Boolean).slice(0, 8);
   const coil = /wire/i.test(part);
   const ng = Math.max(0, Math.min(30, parseInt(req.gauges, 10) || 0)), gdesc = str_(req.gaugeDesc);
+  if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) throw new Error('AI_NOT_SET_UP');
   const { z } = await import('zod');
   const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
   const Result = z.object({
@@ -393,7 +452,6 @@ async function setupCheck_(req) {
     gauge_count: z.number().int(),
     note: z.string(),
   });
-  const client = await ai_();
   const prompt =
     'This photo is taken by a quality inspector at an incoming-material inspection table in a hose-fitting factory, ' +
     'just before inspecting a sample. Check the photo and fill the fields.\n\n' +
@@ -408,20 +466,7 @@ async function setupCheck_(req) {
     '(for example brass inserts are small brass tubes, brass nuts are hexagon brass nuts, nylon nuts are plastic wing nuts). ' +
     'tools_seen: the measuring tools you can see. tools_ok: true only if every required tool is visible. ' +
     'note: one short sentence in simple English for the inspector, saying what is missing or wrong, or "OK" if nothing is.';
-  const res = await client.beta.messages.parse({
-    model: 'claude-opus-5-5',
-    max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'medium', format: betaZodOutputFormat(Result) },
-    messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
-      { type: 'text', text: prompt },
-    ] }],
-  });
-  if (res.stop_reason === 'refusal') throw new Error('AI could not check this photo. Take the photo again.');
-  const r = res.parsed_output;
-  if (!r) throw new Error('AI gave no answer. Take the photo again.');
+  const r = process.env.GEMINI_API_KEY ? await gemini_(prompt, m[1], m[2]) : await claude_(prompt, m[1], m[2], Result, betaZodOutputFormat);
   const countOk = coil || r.piece_count >= n - 2;   // 1-2 pieces miscount is accepted (Rishab, 2026-12-18)
   const gaugeOk = !ng || r.gauge_count >= ng - 2;
   const ok = !!(r.part_matches && r.tools_ok && countOk && gaugeOk);
