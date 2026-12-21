@@ -449,7 +449,7 @@ function delq(id){
   Q=Q.filter(q=>q.id!==id);xq=null;saveQ();draw2();$('#r02').hidden=true;
 }
 const QF=['q_qr','q_qa','q_qw','q_qj','q_qs'],qv=id=>+$('#'+id).value||0,nf=x=>(+x.toFixed(3)).toLocaleString('en-IN');
-function qb(){const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3),u=(cl&&cl.u)||'',e=$('#qbal');
+function qb(){if(qv('q_qr')>0&&qv('q_qa')===qv('q_qr'))['q_qw','q_qj','q_qs'].forEach(i=>{if($('#'+i).value==='')$('#'+i).value=0});const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3),u=(cl&&cl.u)||'',e=$('#qbal');
  if(!qr){e.className='qbal';e.textContent='Enter Qty. Received';return}
  if(b===0){e.className='qbal ok';e.innerHTML='✓ All quantity accounted for';const cn=$('#q_cn'),t=qv('q_qj')>0?'Material Rejected':'Material Accepted';if(!cn.value.trim()||cn.dataset.a===cn.value){cn.value=t;cn.dataset.a=t}return}
  if(b<0){e.className='qbal bad';e.innerHTML=`Total is <b>${nf(-b)} ${u}</b> more than Qty. Received`;return}
