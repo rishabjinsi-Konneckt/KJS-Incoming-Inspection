@@ -348,7 +348,7 @@ function nwu(i){const f=document.querySelector(`[data-s="${i}_0"]`);if(!f)return
  w.textContent=`⚠ ${ngc(i)} NO-GO in ${P[cl.part][i][0]} (more than ${NGL}). Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for every NO-GO piece.`+` ${miss} left.`}
 let RMM={},SU=null;
 const SUON=p=>/insert/i.test(p||'');
-const SUG=p=>/insert/i.test(p)?{n:10,d:'2 U-shaped snap gauges, 2 plug gauges with GO / NO-GO labels, 2 knurled pin plug gauges, 2 black thread plug gauges, 1 large U-shaped slot gauge, 1 small slotted gauge block'}:null;
+const SUG=p=>/insert/i.test(p)?{n:9,d:'a set of 9 gauges such as U-shaped snap gauges, plug gauges with GO / NO-GO labels, knurled pin plug gauges, black thread plug gauges, a U-shaped slot gauge or a slotted gauge block'}:null;
 const sutools=()=>[...new Set(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate/i.test(m)))];
 function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok;$('#prm').hidden=!ok;
  e.innerHTML=`<div class="sub">${ok?(SU.man?'✓ Setup photo taken':'✓ Setup photo checked'):'Step 1: Setup photo'}</div>`+(ok?'':`<p class="mu">Place ${coil?'the wire coil':'<b>'+n+' pieces</b> of '+esc(cl.part)} and the tools (${esc(sutools().join(', ')||'-')}${SUG(cl.part)?', all '+SUG(cl.part).n+' gauges':''}) on the table, then take a live photo. Inspection opens after the photo is checked.</p>`)
