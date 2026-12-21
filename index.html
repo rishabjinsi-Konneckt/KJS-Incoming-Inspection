@@ -362,7 +362,7 @@ $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||
  if(Date.now()-f.lastModified>3*60*1000)return alert('Old photo not allowed. Take a live photo with the camera.');
  let im;try{im=await ldi(f)}catch(x){return alert('Could not read the photo. Try again.')}
  const n=ns(),t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
- const big=shrink(im,1600).toDataURL('image/jpeg',.8),sm=shrink(im,800).toDataURL('image/jpeg',.6),part=cl.part;
+ const big=shrink(im,1280).toDataURL('image/jpeg',.8),sm=shrink(im,800).toDataURL('image/jpeg',.6),part=cl.part;
  delete ph.S;SU={busy:true,img:sm,t,n};sudraw();
  try{const r=await api('setupCheck',{image:big,part,n,tools:sutools(),gauges:SUG(part)?SUG(part).n:0,gaugeDesc:SUG(part)?SUG(part).d:''});if(!cl||cl.part!==part)return;
   SU={ok:r.ok,img:sm,t,n,msg:r.ok?(r.count!=null?`${r.count} pieces found${r.gauges!=null?', '+r.gauges+' gauges':''}, tools OK. `:'Coil and tools OK. ')+(r.note&&r.note!=='OK'?r.note:''):r.note};

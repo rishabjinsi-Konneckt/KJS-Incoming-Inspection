@@ -415,7 +415,7 @@ async function gmodels_() {
   const v = n => parseFloat(n.replace('models/gemini-', '')) || 0;
   const ok = (j.models || []).map(x => x).filter(x => /^models\/gemini-[\d.]+-flash(-lite)?(-latest)?$/.test(x.name) &&
     (x.supportedGenerationMethods || []).includes('generateContent'));
-  ok.sort((a, b) => (/lite/.test(a.name) - /lite/.test(b.name)) || (v(b.name) - v(a.name)));   // full Flash first, newest first, then Lite
+  ok.sort((a, b) => (/lite/.test(b.name) - /lite/.test(a.name)) || (v(b.name) - v(a.name)));   // Lite first (faster, less busy), newest first, then full Flash
   return (GMODEL = ok.map(x => x.name.replace('models/', '')));
 }
 const wait_ = ms => new Promise(r => setTimeout(r, ms));
@@ -428,15 +428,18 @@ async function gemini_(prompt, mime, data) {
   const body = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: data } }, { text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 } };
   // Free models are often busy (503) or rate limited (429): retry once, then move to the next Flash model.
-  let list = [process.env.GEMINI_MODEL ? String(process.env.GEMINI_MODEL).trim() : 'gemini-2.5-flash'];
+  let list = process.env.GEMINI_MODEL ? [String(process.env.GEMINI_MODEL).trim()] : [];
   try { list = list.concat(await gmodels_()); } catch (e) { if (/key not working/.test(e.message)) throw e; }
-  list = [...new Set(list.concat(['gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.0-flash']))];
+  list = [...new Set(list.concat(['gemini-flash-lite-latest', 'gemini-flash-latest']))];
+  let think = true;   // ask for low thinking (faster); dropped if the model does not accept it
   const t0 = Date.now(), tried = []; let res = null;
   for (const model of list.slice(0, 7)) {
     for (let k = 0; k < 2; k++) {
-      const left = 45000 - (Date.now() - t0);
+      const left = 48000 - (Date.now() - t0);
       if (left < 4000) break;
-      res = await gfetch_('models/' + model + ':generateContent', body, Math.min(20000, left));
+      const b2 = think ? Object.assign({}, body, { generationConfig: Object.assign({ thinkingConfig: { thinkingLevel: 'low' } }, body.generationConfig) }) : body;
+      res = await gfetch_('models/' + model + ':generateContent', b2, Math.min(25000, left));
+      if (think && res.status === 400 && /think/i.test(JSON.stringify(res.j))) { think = false; k--; continue; }
       tried.push(model.replace('gemini-', '') + ' ' + res.status);
       if (res.status === 200 || res.status === 404 || res.status === 400 || res.status === 403 || res.status === 504) break;
       await wait_(1500);
