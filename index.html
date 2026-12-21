@@ -110,7 +110,7 @@ td.l{text-align:left}
  body.pr table{min-width:0!important}
 }
 .dn{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:99;animation:dnf .2s}.dn[hidden]{display:none}.dn>div{background:var(--cd,#fff);color:var(--tx,#111);border-radius:16px;padding:22px 28px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px}.dn b{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:#2e7d32;color:#fff;font-size:38px;margin:0 auto 10px;animation:dnp .35s}.dn p{margin:0;font-weight:600}@keyframes dnf{from{opacity:0}}@keyframes dnp{from{transform:scale(.3)}}
-.flt{margin:0 0 10px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--fi)}.flt input[type=search]{width:100%;margin:0 0 6px}.flt .g{margin:0}.flt .f{margin-bottom:4px}.fr{display:flex;justify-content:space-between;align-items:center;gap:8px}.fr button{padding:6px 12px;font-size:13px;min-height:32px;margin:0}
+.flt{margin:0 0 8px}.fl1{display:flex;gap:6px}.flt input[type=search]{flex:1;margin:0;min-height:36px;padding:6px 10px;font-size:14px}.fb{margin:0;min-height:36px;width:40px;padding:0;font-size:16px}.flt.open .fb{background:var(--wab);border-color:var(--pr)}.fl2{display:none;gap:6px;align-items:flex-end;margin-top:6px}.flt.open .fl2{display:flex}.fl2 label{flex:1 1 0;min-width:0;font-size:12px;margin:0}.fl2 input{width:100%;min-width:0;min-height:36px;padding:6px 8px;margin-top:2px;font-size:13px}.fl2 button{margin:0;min-height:36px;padding:0 12px;font-size:13px}.fcn{font-size:12px;text-align:right;margin-top:3px}.fcn:empty{display:none}
 .gl{color:var(--pk);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .pfi{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--wab,#fff4e0);color:var(--wa,#b96d10);font-size:11px;font-weight:700;vertical-align:1px}
 </style></head>
@@ -151,7 +151,7 @@ td.l{text-align:left}
 <button class="p" id="sv" onclick="add()">Save Entry</button><button id="ce" onclick="cedit()" style="display:none;width:100%;margin-top:8px">Cancel Edit</button></div></div>
 
 <div id="sum" hidden></div>
-<div class="cd"><h2><span class="num">2</span>Received material</h2><div class="flt"><input id="fq" type="search" placeholder="🔍 Search supplier, challan, PO, part, heat no." oninput="draw()"><div class="g"><label class="f">From<input type="date" id="ff" onchange="draw()"></label><label class="f">To<input type="date" id="ft" onchange="draw()"></label></div><div class="fr"><span class="mu" id="fcn"></span><button type="button" onclick="fclr()">Clear</button></div></div><div id="list"></div></div>
+<div class="cd"><h2><span class="num">2</span>Received material</h2><div class="flt"><div class="fl1"><input id="fq" type="search" placeholder="🔍 Search GRN, supplier, part" oninput="draw()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="ff" onchange="draw()"></label><label>To<input type="date" id="ft" onchange="draw()"></label><button type="button" onclick="fclr()">Clear</button></div><div class="mu fcn" id="fcn"></div></div><div id="list"></div></div>
 
 <div class="cd" id="repcd"><div class="ph"><h2>F-QA-21 Report</h2><button onclick="pr('repcd')">Print</button></div>
 <div class="pt"><b>RAW MATERIAL INSPECTION REPORT</b> · KJS Technocrats Industries · Fmt No: F-QA-21 · Rev. No. 00 · Eff. Date 01.04.2019</div>
@@ -179,7 +179,7 @@ td.l{text-align:left}
 <label class="f">Conclusion<input id="q_cn"></label>
 <label class="f">Reviewed By<select id="q_rb"></select></label>
 <button class="p" onclick="sq()">Save Report</button></div></div>
-<div class="cd"><h2><span class="num">2</span>Saved reports</h2><div class="flt"><input id="gq" type="search" placeholder="🔍 Search part, vendor, challan, PO" oninput="draw2()"><div class="g"><label class="f">From<input type="date" id="gf" onchange="draw2()"></label><label class="f">To<input type="date" id="gt" onchange="draw2()"></label></div><div class="fr"><span class="mu" id="gcn"></span><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div></div><div id="ql"></div></div>
+<div class="cd"><h2><span class="num">2</span>Saved reports</h2><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></div>
 <div class="cd" id="r02" hidden><div class="ph"><h2>F-QA-02 Report</h2><button onclick="pr('r02')">Print</button></div><div id="rbody"></div></div>
 </div>
 <p class="mu foot">Data is saved only in this phone / browser for now.</p>
