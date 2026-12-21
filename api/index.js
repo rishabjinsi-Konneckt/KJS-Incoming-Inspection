@@ -402,16 +402,17 @@ async function gfetch_(path, body) {
   const j = await r.json().catch(() => ({}));
   return { status: r.status, j };
 }
-async function gmodel_() {
+async function gmodels_() {
   if (GMODEL) return GMODEL;
   const { status, j } = await gfetch_('models?pageSize=1000');
   if (status !== 200) throw new Error('Gemini key not working (' + ((j.error && j.error.message) || status) + ')');
-  const ok = (j.models || []).filter(x => /^models\/gemini-[\d.]+-flash(-latest)?$/.test(x.name) &&
+  const v = n => parseFloat(n.replace('models/gemini-', '')) || 0;
+  const ok = (j.models || []).map(x => x).filter(x => /^models\/gemini-[\d.]+-flash(-lite)?(-latest)?$/.test(x.name) &&
     (x.supportedGenerationMethods || []).includes('generateContent'));
-  ok.sort((a, b) => parseFloat(b.name.slice(14)) - parseFloat(a.name.slice(14)));
-  if (!ok.length) throw new Error('No Gemini Flash model available for this key');
-  return (GMODEL = ok[0].name.replace('models/', ''));
+  ok.sort((a, b) => (/lite/.test(a.name) - /lite/.test(b.name)) || (v(b.name) - v(a.name)));   // full Flash first, newest first, then Lite
+  return (GMODEL = ok.map(x => x.name.replace('models/', '')));
 }
+const wait_ = ms => new Promise(r => setTimeout(r, ms));
 async function gemini_(prompt, mime, data) {
   const schema = { type: 'OBJECT', properties: {
       part_seen: { type: 'STRING' }, part_matches: { type: 'BOOLEAN' }, piece_count: { type: 'INTEGER' },
@@ -420,11 +421,24 @@ async function gemini_(prompt, mime, data) {
     required: ['part_seen', 'part_matches', 'piece_count', 'tools_seen', 'tools_ok', 'gauge_count', 'note'] };
   const body = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: data } }, { text: prompt }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 } };
-  let model = process.env.GEMINI_MODEL ? String(process.env.GEMINI_MODEL).trim() : 'gemini-2.5-flash';
-  let res = await gfetch_('models/' + model + ':generateContent', body);
-  if (res.status === 404 && !process.env.GEMINI_MODEL) { model = await gmodel_(); res = await gfetch_('models/' + model + ':generateContent', body); }
-  if (res.status === 429) throw new Error('Free AI limit reached for now. Try again after a minute, or continue without AI check.');
-  if (res.status !== 200) throw new Error('Gemini error: ' + ((res.j.error && res.j.error.message) || res.status));
+  // Free models are often busy (503) or rate limited (429): retry once, then move to the next Flash model.
+  let list = [process.env.GEMINI_MODEL ? String(process.env.GEMINI_MODEL).trim() : 'gemini-2.5-flash'];
+  try { list = list.concat((await gmodels_()).filter(x => x !== list[0])); } catch (e) { if (/key not working/.test(e.message)) throw e; }
+  const t0 = Date.now(); let res = null, busy = 0;
+  for (const model of list.slice(0, 5)) {
+    for (let k = 0; k < 2; k++) {
+      if (Date.now() - t0 > 45000) break;
+      res = await gfetch_('models/' + model + ':generateContent', body);
+      if (res.status === 200 || res.status === 404 || res.status === 400 || res.status === 403) break;
+      busy++; await wait_(1500);
+    }
+    if (res.status === 200) break;
+    if (res.status === 400 || res.status === 403) break;
+  }
+  if (!res || res.status !== 200) {
+    if (res && (res.status === 429 || res.status >= 500)) throw new Error('Free AI is busy right now. Retake the photo after a minute, or continue without AI check.');
+    throw new Error('Gemini error: ' + ((res && res.j.error && res.j.error.message) || (res && res.status)));
+  }
   const c = (res.j.candidates || [])[0];
   const txt = c && c.content && (c.content.parts || []).map(p => p.text || '').join('');
   let out; try { out = JSON.parse(txt); } catch (e) { out = null; }
