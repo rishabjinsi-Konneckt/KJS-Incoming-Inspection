@@ -131,6 +131,12 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 .bnav{box-shadow:0 -2px 10px rgba(0,0,0,.05)}.bnav button.on{color:var(--pk)}
 .su{border-left-color:var(--pk)}
 .flt.open .fb{background:#eff6ff;border-color:var(--pk)}
+.rq{background:var(--cd);border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.rq.Accepted{border-left-color:var(--ok)}.rq.Rejected{border-left-color:var(--ng)}.rq.Pending{border-left-color:var(--wa)}
+.rq1{display:flex;justify-content:space-between;align-items:center;gap:8px}.rq1 b{font-size:15px;color:var(--tx)}.rq2{color:var(--mu)}.rq1 .bg{font-size:10px;padding:2px 8px}
+.rq2{font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq3{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mu);margin-top:6px;align-items:baseline}.rq3 b{color:var(--tx);font-size:13px}.rq3 .Accepted b{color:var(--ok)}.rq3 .Rejected b{color:var(--ng)}.rq3 i{font-style:normal;font-size:11px}
+.rq4{display:flex;gap:6px;margin-top:8px}.rq4 button{flex:1;min-height:32px;padding:4px 8px;font-size:13px;font-weight:600;border:1px solid var(--bd);color:var(--tx);background:var(--fi)}.rq4 button.x{flex:0 0 auto;min-width:44px}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div></header>
 <main>
@@ -198,7 +204,7 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 <label class="f">Conclusion<input id="q_cn"></label>
 <label class="f">Reviewed By<select id="q_rb"></select></label>
 <button class="p" onclick="sq()">Save Report</button></div></div></div>
-<div class="cd"><h2><span class="num">2</span>Saved reports</h2><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></div>
+<div class="cd"><h2>Saved reports</h2><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></div>
 <div class="cd" id="r02" hidden><div class="ph"><h2>F-QA-02 Report</h2><button onclick="pr('r02')">Print</button></div><div id="rbody"></div></div>
 </div>
 <p class="mu foot">Data is saved only in this phone / browser for now.</p>
@@ -238,7 +244,7 @@ const cp=()=>{const g=GRP[$('#part').value];return g?(g[$('#rss').value]||Object
 const PO=Object.keys(P),pord=(a,b)=>(PO.indexOf(a)+1||99)-(PO.indexOf(b)+1||99);
 const SMP={'BRASS INSERT 8.30MM':40,'Brass Insert 9.30MM':40,'Brass Insert 9.60mm':40,'Brass Nut':40,'Nylon Nut 16mm':40,'Nylon Nut 19mm':40};
 const DRG={'Nylon Nut 16mm':'NN16','Nylon Nut 19mm':'NN19','BRASS INSERT 8.30MM':'INSERT 8.3','Brass Insert 9.30MM':'INSERT 9.3','Brass Insert 9.60mm':'INSERT 9.6'};
-const GRD={'SS WIRE 304':'SS304','Nylon Nut 16mm':'NYLON6 GF15','Nylon Nut 19mm':'NYLON6 GF15','BRASS INSERT 8.30MM':'Brass','Brass Insert 9.30MM':'Brass','Brass Insert 9.60mm':'Brass'};
+const GRD={'SS WIRE 304':'SS304','Nylon Nut 16mm':'NYLON6 GF15','Nylon Nut 19mm':'NYLON6 GF15','BRASS INSERT 8.30MM':'Brass','Brass Insert 9.30MM':'Brass','Brass Insert 9.60mm':'Brass','Brass Nut':'Brass'};CS.forEach(z=>GRD[cap(z)]='SS304');
 const normG=s=>{s=String(s||'').trim().toUpperCase();const m=s.match(/^(?:GRN)?[-\s]*0*(\d+)$/);return m?'GRN-'+m[1].padStart(4,'0'):s};
 const lk=r=>(r.grn||'')+'|'+r.part;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -461,7 +467,7 @@ function draw2(){
   $('#lot').innerHTML='<option value="">Select GRN lot</option>'+ps.map(k=>{const L=pend(k),p=L[0].part,G=L[0].grn,n=L.reduce((a,r)=>a+(r.rn||0),0),w=L.reduce((a,r)=>a+(r.rw||0),0);return `<option value="${esc(k)}">${G?esc(G):'Old lots'} · ${esc(p)} · ${[n?(+n.toFixed(3)).toLocaleString('en-IN')+' Nos':'',w?(+w.toFixed(3)).toLocaleString('en-IN')+' Kg':''].filter(Boolean).join(' + ')} · ${L.length} lot(s)</option>`}).join('');
   $('#lot').value=s;
   const gv={q:$('#gq').value.trim().toLowerCase(),f:$('#gf').value,t:$('#gt').value},FQ=Q.filter(q=>fm(gv,q.date||'',[q.grn,q.part,q.vendor,q.ch,q.po,q.st,q.rb].join(' ')));$('#gcn').textContent=fon(gv)?FQ.length+' of '+Q.length+' reports match':'';
-  $('#ql').innerHTML=!FQ.length&&Q.length?'<p class="mu">No reports match.</p>':FQ.length?FQ.slice().reverse().map(q=>`<div class="it"><div class="t"><div><b>${esc(q.part)}</b><div class="mu">${q.grn?esc(q.grn)+' · ':''}${fd(q.date)}${q.vendor?' · '+esc(q.vendor):''}</div><div>Received ${q.qr} ${q.qu||''} · Accepted ${q.qa} · Rework ${q.qw} · Rejected ${q.qj}${q.qs?' · Short '+q.qs:''}</div></div><span class="bg ${q.st}">${q.st}</span></div><div class="ac"><button onclick="vq(${q.id})">View</button><button onclick="vq(${q.id});pr('r02')">Print</button><button onclick="delq(${q.id})" style="${xq===q.id?'color:var(--ng);border-color:var(--ng)':''}">${xq===q.id?'Confirm delete?':'Delete'}</button></div></div>`).join(''):'<p class="mu">No reports yet.</p>';
+  $('#ql').innerHTML=!FQ.length&&Q.length?'<p class="mu">No reports match.</p>':FQ.length?FQ.slice().reverse().map(q=>`<div class="rq ${q.st}"><div class="rq1"><b>${esc(q.part)}</b><span class="bg ${q.st}">${q.st}</span></div><div class="mu rq2">${q.grn?esc(q.grn)+' · ':''}${fd(q.date)}${q.vendor?' · '+esc(q.vendor):''}</div><div class="rq3"><span>Rec <b>${nf(+q.qr||0)}</b></span><span class="Accepted">Acc <b>${nf(+q.qa||0)}</b></span>${+q.qw?`<span>Rwk <b>${nf(+q.qw)}</b></span>`:''}${+q.qj?`<span class="Rejected">Rej <b>${nf(+q.qj)}</b></span>`:''}${+q.qs?`<span>Short <b>${nf(+q.qs)}</b></span>`:''}<i>${esc(q.qu||'')}</i></div><div class="rq4"><button onclick="vq(${q.id})">👁 View</button><button onclick="vq(${q.id});pr('r02')">🖨 Print</button><button class="x" onclick="delq(${q.id})" style="${xq===q.id?'color:var(--ng);border-color:var(--ng)':''}">${xq===q.id?'Confirm?':'🗑'}</button></div></div>`).join(''):'<p class="mu">No reports yet.</p>';
 }
 function delq(id){
   if(xq!==id){xq=id;draw2();setTimeout(()=>{if(xq===id){xq=null;draw2()}},4000);return}
