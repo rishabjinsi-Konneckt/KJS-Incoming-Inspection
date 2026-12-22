@@ -189,6 +189,7 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 <label class="f">Sample Size<select id="q_s" onchange="rp()"><option value="5">5 Pieces</option><option value="10">10 Pieces</option><option value="32">32 Pieces</option><option value="40">40 Pieces</option></select></label>
 <div id="su" class="su"></div>
 <div id="prm"></div>
+<div id="rsl">
 <div class="sec">Result</div>
 <div class="g"><label class="f">Qty. Received (<span class="qu"></span>)<input type="number" id="q_qr" min="0"></label><label class="f">Qty. Accepted (<span class="qu"></span>)<input type="number" id="q_qa" min="0"></label></div>
 <div class="g"><label class="f">Qty. for Rework (<span class="qu"></span>)<input type="number" id="q_qw" min="0"></label><label class="f">Qty. Rejected (<span class="qu"></span>)<input type="number" id="q_qj" min="0"></label></div>
@@ -196,7 +197,7 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 <div id="qbal" class="qbal"></div>
 <label class="f">Conclusion<input id="q_cn"></label>
 <label class="f">Reviewed By<select id="q_rb"></select></label>
-<button class="p" onclick="sq()">Save Report</button></div></div>
+<button class="p" onclick="sq()">Save Report</button></div></div></div>
 <div class="cd"><h2><span class="num">2</span>Saved reports</h2><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></div>
 <div class="cd" id="r02" hidden><div class="ph"><h2>F-QA-02 Report</h2><button onclick="pr('r02')">Print</button></div><div id="rbody"></div></div>
 </div>
@@ -375,7 +376,7 @@ let RMM={},SU=null;
 const SUON=p=>/insert|brass nut|nylon nut/i.test(p||'');
 const SUG=p=>/brass nut|nylon nut/i.test(p)?{n:4,d:'4 nut gauges'}:/insert/i.test(p)?{n:8,d:'a set of 8 gauges such as U-shaped snap gauges, plug gauges with GO / NO-GO labels, knurled pin plug gauges, black thread plug gauges, a U-shaped slot gauge or a slotted gauge block'}:null;
 const sutools=()=>[...new Set(['Digital Vernier Caliper'].concat(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate|\//i.test(m)&&!/gauge/i.test(m)||/vernier/i.test(m)&&!/\//.test(m))))];
-function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=!ok;
+function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=$('#rsl').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=$('#rsl').hidden=!ok;
  const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:SU.ok?[SU.man||SU.skip?'Photo saved':'Passed','ok']:[SU.err?'Not checked':'Retake','bad'];
  const it=[coil?'Wire coil':n+' × '+cl.part].concat(sutools(),g?[g.n+' gauges']:[]);
  e.innerHTML=`<div class="suh"><b>📷 Setup photo</b><span class="pill ${st[1]}">${st[0]}</span></div>`
