@@ -470,6 +470,11 @@ const GSETS = [
     'thick cylindrical gauge with black and yellow GO-OK / NO-GO label 9.58 / 9.85 mm (hollow bore at the end)',
     'knurled double-ended plug gauge with white label 9.10 / 9.40',
     'double-ended plug gauge with yellow and black GO-OK / NO-GO label' ] },
+  { test: /brass nut/i, files: ['nut-gauges-1.jpg', 'nut-gauges-2.jpg'], list: [
+    'U-shaped snap gauge with white label 21.90 / 22.50',
+    'black hexagonal thread plug gauge (BAKER) with GO / NO-GO threaded ends and a red ring',
+    'L-shaped step gauge made of two steel bars screwed together, white label 10.75 / 11.50',
+    'knurled double-ended plain plug gauge without label' ] },
 ];
 const REFS = {};
 function gset_(part) {

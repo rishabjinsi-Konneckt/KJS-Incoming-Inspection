@@ -354,8 +354,8 @@ function nwu(i){const f=document.querySelector(`[data-s="${i}_0"]`);if(!f)return
  const miss=Array.from({length:ns()},(_,j)=>j).filter(j=>isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim()).length;
  w.textContent=`⚠ ${ngc(i)} NO-GO in ${P[cl.part][i][0]} (more than ${NGL}). Enter the actual ${ngtx(i)?'defect note':'Vernier value'} for every NO-GO piece.`+` ${miss} left.`}
 let RMM={},SU=null;
-const SUON=p=>/insert/i.test(p||'');
-const SUG=p=>/insert/i.test(p)?{n:8,d:'a set of 8 gauges such as U-shaped snap gauges, plug gauges with GO / NO-GO labels, knurled pin plug gauges, black thread plug gauges, a U-shaped slot gauge or a slotted gauge block'}:null;
+const SUON=p=>/insert|brass nut/i.test(p||'');
+const SUG=p=>/brass nut/i.test(p)?{n:4,d:'4 brass nut gauges'}:/insert/i.test(p)?{n:8,d:'a set of 8 gauges such as U-shaped snap gauges, plug gauges with GO / NO-GO labels, knurled pin plug gauges, black thread plug gauges, a U-shaped slot gauge or a slotted gauge block'}:null;
 const sutools=()=>[...new Set(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate/i.test(m)))];
 function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=false;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=!ok;
  const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:SU.ok?[SU.man||SU.skip?'Photo saved':'Passed','ok']:[SU.err?'Not checked':'Retake','bad'];
