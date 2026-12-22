@@ -470,12 +470,12 @@ const GSETS = [
     'thick cylindrical gauge with black and yellow GO-OK / NO-GO label 9.58 / 9.85 mm (hollow bore at the end)',
     'knurled double-ended plug gauge with white label 9.10 / 9.40',
     'double-ended plug gauge with yellow and black GO-OK / NO-GO label' ] },
-  { test: /brass nut/i, files: ['nut-gauges-1.jpg', 'nut-gauges-2.jpg'], list: [
+  { test: /brass nut/i, files: ['nut-gauges-1.jpg', 'nut-gauges-2.jpg'], part: ['brassnut-part-1.jpg', 'brassnut-part-2.jpg', 'brassnut-part-3.jpg'], list: [
     'U-shaped snap gauge with white label 21.90 / 22.50',
     'black hexagonal thread plug gauge (BAKER) with GO / NO-GO threaded ends and a red ring',
     'L-shaped step gauge made of two steel bars screwed together, white label 10.75 / 11.50',
     'knurled double-ended plain plug gauge without label' ] },
-  { test: /nylon nut/i, files: ['nylon-gauges-1.jpg', 'nylon-gauges-2.jpg'], list: [
+  { test: /nylon nut/i, files: ['nylon-gauges-1.jpg', 'nylon-gauges-2.jpg'], part: ['nylon-part-1.jpg', 'nylon-part-2.jpg', 'nylon-part-3.jpg'], list: [
     'L-shaped step gauge made of steel bars, white label 15.70 / 16.30',
     'large U-shaped snap gauge with a round opening, white label 31.70 / 33.30',
     'knurled double-ended plain plug gauge without label',
@@ -486,11 +486,11 @@ function gset_(part) {
   const g = GSETS.find(x => x.test.test(part));
   if (!g) return null;
   const fs = require('fs'), path = require('path');
-  const imgs = g.files.map(f => {
+  const load = fl => (fl || []).map(f => {
     if (!REFS[f]) { try { REFS[f] = fs.readFileSync(path.join(__dirname, 'ref', f)).toString('base64'); } catch (e) { REFS[f] = ''; } }
     return { mime: 'image/jpeg', data: REFS[f] };
   }).filter(x => x.data);
-  return { list: g.list, imgs };
+  return { list: g.list, imgs: load(g.files), pimgs: load(g.part) };
 }
 
 async function setupCheck_(req) {
@@ -502,7 +502,7 @@ async function setupCheck_(req) {
   const coil = /wire/i.test(part);
   const gs = gset_(part);
   const ng = gs ? gs.list.length : Math.max(0, Math.min(30, parseInt(req.gauges, 10) || 0)), gdesc = str_(req.gaugeDesc);
-  const refN = gs ? gs.imgs.length : 0;
+  const refN = gs ? gs.imgs.length : 0, partN = gs ? gs.pimgs.length : 0;
   if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) throw new Error('AI_NOT_SET_UP');
   const { z } = await import('zod');
   const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
@@ -517,8 +517,10 @@ async function setupCheck_(req) {
     note: z.string(),
   });
   const prompt =
-    (refN ? 'You get ' + (refN + 1) + ' images. The first ' + refN + ' are REFERENCE photos of the required gauge set (same gauges, ' +
-      'from above and from an angle). The LAST image is the LIVE photo to check. Count pieces and tools only in the LIVE photo.\n\n' : '') +
+    (refN || partN ? 'You get ' + (refN + partN + 1) + ' images. ' +
+      (refN ? 'Images 1-' + refN + ' are REFERENCE photos of the required gauge set (same gauges, from above and from an angle). ' : '') +
+      (partN ? 'Images ' + (refN + 1) + '-' + (refN + partN) + ' are REFERENCE photos of a few pieces of the correct part (' + part + ') from different sides; use them to judge part_matches. ' : '') +
+      'The LAST image is the LIVE photo to check. Count pieces and tools only in the LIVE photo.\n\n' : '') +
     'The ' + (refN ? 'LIVE ' : '') + 'photo is taken by a quality inspector at an incoming-material inspection table in a hose-fitting factory, ' +
     'just before inspecting a sample. Check the photo and fill the fields.\n\n' +
     'Part to be inspected: ' + part + '.\n' +
@@ -535,10 +537,10 @@ async function setupCheck_(req) {
       : 'Set gauge_count to 0 and gauges_missing to [].\n') +
     'Tools that must be visible: ' + (tools.length ? tools.join(', ') : 'none') + '. A tool written as "A / B" means either A or B is enough.\n\n' +
     'part_seen: what parts you see, in a few words. part_matches: true if the pieces look like the named part ' +
-    '(for example brass inserts are small brass tubes, brass nuts are hexagon brass nuts, nylon nuts are plastic wing nuts). ' +
+    '(for example brass inserts are small brass tubes, brass nuts are hexagon nuts, often nickel plated so they can look silver, nylon nuts are light grey plastic wing nuts). ' +
     'tools_seen: the measuring tools you can see. tools_ok: true only if every required tool is visible. ' +
     'note: one short sentence in simple English for the inspector, saying what is missing or wrong, or "OK" if nothing is.';
-  const imgs = (gs ? gs.imgs : []).concat([{ mime: m[1], data: m[2] }]);
+  const imgs = (gs ? gs.imgs.concat(gs.pimgs) : []).concat([{ mime: m[1], data: m[2] }]);
   const r = process.env.GEMINI_API_KEY ? await gemini_(prompt, imgs) : await claude_(prompt, imgs, Result, betaZodOutputFormat);
   const miss = (Array.isArray(r.gauges_missing) ? r.gauges_missing : []).map(str_).filter(Boolean);
   if (gs) r.gauge_count = Math.min(ng, Math.max(0, miss.length ? ng - miss.length : r.gauge_count));
