@@ -475,6 +475,11 @@ const GSETS = [
     'black hexagonal thread plug gauge (BAKER) with GO / NO-GO threaded ends and a red ring',
     'L-shaped step gauge made of two steel bars screwed together, white label 10.75 / 11.50',
     'knurled double-ended plain plug gauge without label' ] },
+  { test: /nylon nut/i, files: ['nylon-gauges-1.jpg', 'nylon-gauges-2.jpg'], list: [
+    'L-shaped step gauge made of steel bars, white label 15.70 / 16.30',
+    'large U-shaped snap gauge with a round opening, white label 31.70 / 33.30',
+    'knurled double-ended plain plug gauge without label',
+    'black hexagonal thread plug gauge (BAKER, G1/2-14) with GO / NO-GO threaded ends and a red ring' ] },
 ];
 const REFS = {};
 function gset_(part) {
