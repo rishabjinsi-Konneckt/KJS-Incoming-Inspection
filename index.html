@@ -98,6 +98,7 @@ td.l{text-align:left}
  @page land{size:A4 landscape;margin:8mm}
  body.pr #r02.tp{page:port}
  body.pr #r02 .ph{display:none}
+ body.pr #r02{position:static;overflow:visible;padding:0}
  body.pr .q2pl{page:land}
  body.pr .q2pl .q2t td,body.pr .q2pl .q2t th{padding-top:1px;padding-bottom:1px;line-height:1.15}
  body.pr{padding:0}
@@ -137,6 +138,15 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 .rq2{font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rq3{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mu);margin-top:6px;align-items:baseline}.rq3 b{color:var(--tx);font-size:13px}.rq3 .Accepted b{color:var(--ok)}.rq3 .Rejected b{color:var(--ng)}.rq3 i{font-style:normal;font-size:11px}
 .rq4{display:flex;gap:6px;margin-top:8px}.rq4 button{flex:1;min-height:32px;padding:4px 8px;font-size:13px;font-weight:600;border:1px solid var(--bd);color:var(--tx);background:var(--fi)}.rq4 button.x{flex:0 0 auto;min-width:44px}
+.sr>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:0;color:var(--tx)}.sr>summary::-webkit-details-marker{display:none}
+.sr>summary h2{margin:0}.sr>summary::after{content:'▾';font-size:18px;color:var(--mu);transition:transform .2s}.sr[open]>summary::after{transform:rotate(180deg)}.sr[open]>summary{margin-bottom:12px}
+.cnt{font-size:12px;font-weight:700;background:var(--bd);color:var(--mu);border-radius:99px;padding:2px 9px}
+.rq{cursor:pointer;padding:9px 12px;margin-bottom:6px}.rq:active{background:var(--fi)}
+.rq2{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mu);margin-top:2px}.rq2 b{font-size:12px}.rq2 i{margin-left:auto;font-style:normal;font-size:20px;line-height:1;color:var(--mu)}
+.ov{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;overflow:auto;padding:0 12px 24px;background:var(--cd)}
+.ov .ph{position:sticky;top:0;z-index:2;background:var(--cd);margin:0 -12px 10px;padding:10px 12px;border-bottom:1px solid var(--bd);gap:8px}
+.ov .ph .sp{flex:1}.ov .ph button{margin:0;min-height:38px;padding:6px 14px;font-size:14px;width:auto}.ov .ph .cl{border:1px solid var(--bd);color:var(--tx)}.ov .ph .dl{border:1px solid var(--ng);color:var(--ng);background:none}.ov .ph .pb{width:auto;padding:6px 16px;font-size:14px}
+body.ovo{overflow:hidden}body.ovo .bnav{display:none}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div></header>
 <main>
@@ -182,7 +192,7 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 <details style="margin:0"><summary>Show report table</summary><div class="sc" style="margin-top:10px"><table id="rt"></table></div></details></div>
 </div>
 <div class="view" id="v02" hidden>
-<div class="cd"><h2><span class="num">1</span>Select material</h2>
+<div class="cd"><h2>Select material</h2>
 <label class="f">GRN lot (pending inspection)<select id="lot" onchange="ld()"></select></label>
 <div id="q2f" hidden>
 <div class="sec">Report details</div>
@@ -204,8 +214,8 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 <label class="f">Conclusion<input id="q_cn"></label>
 <label class="f">Reviewed By<select id="q_rb"></select></label>
 <button class="p" onclick="sq()">Save Report</button></div></div></div>
-<div class="cd"><h2>Saved reports</h2><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></div>
-<div class="cd" id="r02" hidden><div class="ph"><h2>F-QA-02 Report</h2><button onclick="pr('r02')">Print</button></div><div id="rbody"></div></div>
+<details class="cd sr" id="srd"><summary><h2>Saved reports <span class="cnt" id="qcnt">0</span></h2></summary><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></details>
+<div class="cd ov" id="r02" hidden><div class="ph"><button class="cl" onclick="cr()">✕ Close</button><span class="sp"></span><button id="rdel" class="dl" onclick="delr()">Delete</button><button class="p pb" onclick="pr('r02')">🖨 Print</button></div><div id="rbody"></div></div>
 </div>
 <p class="mu foot">Data is saved only in this phone / browser for now.</p>
 </main>
@@ -466,12 +476,12 @@ function draw2(){
   const s=$('#lot').value,PR=R.filter(r=>r.st==='Pending').sort((a,b)=>pord(a.part,b.part)||String(a.grn||'').localeCompare(String(b.grn||''))),ps=[...new Set(PR.map(lk))];
   $('#lot').innerHTML='<option value="">Select GRN lot</option>'+ps.map(k=>{const L=pend(k),p=L[0].part,G=L[0].grn,n=L.reduce((a,r)=>a+(r.rn||0),0),w=L.reduce((a,r)=>a+(r.rw||0),0);return `<option value="${esc(k)}">${G?esc(G):'Old lots'} · ${esc(p)} · ${[n?(+n.toFixed(3)).toLocaleString('en-IN')+' Nos':'',w?(+w.toFixed(3)).toLocaleString('en-IN')+' Kg':''].filter(Boolean).join(' + ')} · ${L.length} lot(s)</option>`}).join('');
   $('#lot').value=s;
-  const gv={q:$('#gq').value.trim().toLowerCase(),f:$('#gf').value,t:$('#gt').value},FQ=Q.filter(q=>fm(gv,q.date||'',[q.grn,q.part,q.vendor,q.ch,q.po,q.st,q.rb].join(' ')));$('#gcn').textContent=fon(gv)?FQ.length+' of '+Q.length+' reports match':'';
-  $('#ql').innerHTML=!FQ.length&&Q.length?'<p class="mu">No reports match.</p>':FQ.length?FQ.slice().reverse().map(q=>`<div class="rq ${q.st}"><div class="rq1"><b>${esc(q.part)}</b><span class="bg ${q.st}">${q.st}</span></div><div class="mu rq2">${q.grn?esc(q.grn)+' · ':''}${fd(q.date)}${q.vendor?' · '+esc(q.vendor):''}</div><div class="rq3"><span>Rec <b>${nf(+q.qr||0)}</b></span><span class="Accepted">Acc <b>${nf(+q.qa||0)}</b></span>${+q.qw?`<span>Rwk <b>${nf(+q.qw)}</b></span>`:''}${+q.qj?`<span class="Rejected">Rej <b>${nf(+q.qj)}</b></span>`:''}${+q.qs?`<span>Short <b>${nf(+q.qs)}</b></span>`:''}<i>${esc(q.qu||'')}</i></div><div class="rq4"><button onclick="vq(${q.id})">👁 View</button><button onclick="vq(${q.id});pr('r02')">🖨 Print</button><button class="x" onclick="delq(${q.id})" style="${xq===q.id?'color:var(--ng);border-color:var(--ng)':''}">${xq===q.id?'Confirm?':'🗑'}</button></div></div>`).join(''):'<p class="mu">No reports yet.</p>';
+  $('#qcnt').textContent=Q.length;const gv={q:$('#gq').value.trim().toLowerCase(),f:$('#gf').value,t:$('#gt').value},FQ=Q.filter(q=>fm(gv,q.date||'',[q.grn,q.part,q.vendor,q.ch,q.po,q.st,q.rb].join(' ')));$('#gcn').textContent=fon(gv)?FQ.length+' of '+Q.length+' reports match':'';
+  $('#ql').innerHTML=!FQ.length&&Q.length?'<p class="mu">No reports match.</p>':FQ.length?FQ.slice().reverse().map(q=>`<div class="rq ${q.st}" onclick="vq(${q.id})"><div class="rq1"><b>${esc(q.part)}</b><span class="bg ${q.st}">${q.st}</span></div><div class="rq2">${q.grn?esc(q.grn)+' · ':''}${fd(q.date)} · Acc <b class="Accepted">${nf(+q.qa||0)}</b>${+q.qj?` · Rej <b class="Rejected">${nf(+q.qj)}</b>`:''} ${esc(q.qu||'')}<i>›</i></div></div>`).join(''):'<p class="mu">No reports yet.</p>';
 }
 function delq(id){
   if(xq!==id){xq=id;draw2();setTimeout(()=>{if(xq===id){xq=null;draw2()}},4000);return}
-  Q=Q.filter(q=>q.id!==id);xq=null;saveQ();draw2();$('#r02').hidden=true;
+  Q=Q.filter(q=>q.id!==id);xq=null;saveQ();draw2();cr();
 }
 const QF=['q_qr','q_qa','q_qw','q_qj','q_qs'],qv=id=>+$('#'+id).value||0,nf=x=>(+x.toFixed(3)).toLocaleString('en-IN');
 function qb(){if(qv('q_qr')>0&&qv('q_qa')===qv('q_qr'))['q_qw','q_qj','q_qs'].forEach(i=>{if($('#'+i).value==='')$('#'+i).value=0});const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3),u=(cl&&cl.u)||'',e=$('#qbal');
@@ -497,7 +507,9 @@ function sq(){
   Q.push(q);if(!saveQ()){Q.pop();return}{const ai=P[cl.part].findIndex(x=>x[0]==='Appearance'),av=ai<0?[]:[...new Set(Array.from({length:q.n},(_,j)=>ob[ai+'_'+j]).filter(v=>v&&v!=='All OK'))],at=av.length?av.join(', '):'All OK';R.forEach(r=>{if(cl.lots.includes(r.id)&&!r.ap)r.ap=at})}R.forEach(r=>{if(cl.lots.includes(r.id))r.st=q.st});save();saveQ();draw();
   $('#lot').value='';$('#q2f').hidden=true;draw2();vq(q.id);done('Report saved · '+q.st);
 }
-function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);$('#r02').hidden=false;$('#r02').scrollIntoView();if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
+let RID=null;function cr(){$('#r02').hidden=true;document.body.classList.remove('ovo')}
+function delr(){const b=$('#rdel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';setTimeout(()=>{if(b.textContent!=='Delete')b.textContent='Delete'},4000);return}Q=Q.filter(q=>q.id!==RID);saveQ();draw2();cr()}
+function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);RID=id;$('#rdel').textContent='Delete';$('#r02').hidden=false;$('#r02').scrollTop=0;document.body.classList.add('ovo');if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
 async function lph(q){try{const m=await api('photos',{id:q.id});for(const k in m)if(q.ph[k])q.ph[k].u=m[k].u;const v=Q.find(x=>x.id===q.id);if(v&&!$('#r02').hidden&&$('#rbody').innerHTML.includes('Loading photo'))$('#rbody').innerHTML=repq(v)}catch(e){sst('err','Photos could not load: '+e.message)}}
 function repq(q){
   /* Paper format: page 1 portrait = pieces 1-5 + remarks + qty; next pages landscape = pieces 6-40 (35 per row), 8 parameters per page */
