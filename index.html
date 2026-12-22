@@ -148,6 +148,7 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 .ov .ph .sp{flex:1}.ov .ph button{margin:0;min-height:38px;padding:6px 14px;font-size:14px;width:auto}.ov .ph .cl{border:1px solid var(--bd);color:var(--tx)}.ov .ph .dl{border:1px solid var(--ng);color:var(--ng);background:none}.ov .ph .pb{width:auto;padding:6px 16px;font-size:14px}
 body.ovo{overflow:hidden}body.ovo .bnav{display:none}
 .nm{margin:0;padding:8px 4px;text-align:center;min-height:40px;font-size:14px}.nm.out{border-color:var(--ng);background:var(--ngb);color:var(--ng)}.ob:has(.nm){grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.ob.bt:has(>.sw:only-child){grid-template-columns:minmax(0,220px)}select.nvi{text-align-last:center}
+.qbal .ac{flex-wrap:wrap}.qbal .ac button{flex:1 1 40%}.qbal .ac button.qa{border-color:var(--ok);color:var(--ok)}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div></header>
 <main>
@@ -496,8 +497,8 @@ function qb(){if(qv('q_qr')>0&&qv('q_qa')===qv('q_qr'))['q_qw','q_qj','q_qs'].fo
  if(!qr){e.className='qbal';e.textContent='Enter Qty. Received';return}
  if(b===0){e.className='qbal ok';e.innerHTML='✓ All quantity accounted for';const cn=$('#q_cn'),t=qv('q_qj')>0?'Material Rejected':'Material Accepted';if(!cn.value.trim()||cn.dataset.a===cn.value){cn.value=t;cn.dataset.a=t}return}
  if(b<0){e.className='qbal bad';e.innerHTML=`Total is <b>${nf(-b)} ${u}</b> more than Qty. Received`;return}
- e.className='qbal';e.innerHTML=`Balance: <b>${nf(b)} ${u}</b> not accounted for. What is it?<div class="ac"><button onclick="qset('q_qj')">Rejected</button><button onclick="qset('q_qw')">Rework</button><button onclick="qset('q_qs')">Short / Not received</button></div>`}
-function qset(id){const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3);if(b>0){$('#'+id).value=+(qv(id)+b).toFixed(3);qb()}}
+ e.className='qbal';e.innerHTML=`Balance: <b>${nf(b)} ${u}</b> not accounted for. What is it?<div class="ac"><button class="qa" onclick="qset('q_qa')">Accepted</button><button onclick="qset('q_qj')">Rejected</button><button onclick="qset('q_qw')">Rework</button><button onclick="qset('q_qs')">Short / Not received</button></div>`}
+function qset(id){const qr=qv('q_qr'),b=+(qr-qv('q_qa')-qv('q_qw')-qv('q_qj')-qv('q_qs')).toFixed(3);if(b>0){$('#'+id).value=+(qv(id)+b).toFixed(3);QF.forEach(i=>{if($('#'+i).value==='')$('#'+i).value=0});qb()}}
 QF.forEach(id=>$('#'+id).addEventListener('input',qb));
 function sq(){
   const g=id=>$('#'+id).value.trim();
