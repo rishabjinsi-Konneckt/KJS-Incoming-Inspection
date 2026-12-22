@@ -374,7 +374,7 @@ $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||
  const big=shrink(im,1280).toDataURL('image/jpeg',.8),sm=shrink(im,800).toDataURL('image/jpeg',.6),part=cl.part;
  delete ph.S;SU={busy:true,img:sm,t,n};sudraw();
  try{const r=await api('setupCheck',{image:big,part,n,tools:sutools(),gauges:SUG(part)?SUG(part).n:0,gaugeDesc:SUG(part)?SUG(part).d:''});if(!cl||cl.part!==part)return;
-  SU={ok:r.ok,img:sm,t,n,msg:r.ok?'✓ '+(r.count!=null?`${r.count} pieces${r.gauges!=null?' · '+r.gauges+' gauges':''} · tools OK`:'Coil and tools OK'):r.note};
+  SU={ok:r.ok,img:sm,t,n,msg:r.ok?'✓ '+(r.count!=null?`${r.count} pieces${r.gauges!=null?' · '+r.gauges+' gauges':''} · tools OK`:'Coil and tools OK')+(r.missing&&r.missing.length?' (not seen: '+r.missing.join('; ')+')':''):r.note};
   if(r.ok)ph.S={u:sm,t:t+' · AI: '+(r.count!=null?r.count+'/'+n+' pcs, ':'')+'tools OK'}}
  catch(x){const m=String(x.message||x);if(m==='AI_NOT_SET_UP'){SU={ok:true,man:1,img:sm,t,n,msg:'Photo saved. Senior to verify pieces, Vernier and gauges from the photo.'};ph.S={u:sm,t:t+' · Setup photo ('+n+' pcs + tools) · verify manually'};return sudraw()}SU={ok:false,img:sm,t,n,err:'error',msg:/busy/i.test(m)?'AI check is busy right now. Retake the photo in a minute, or continue without AI check.':'AI check could not run. Retake the photo, or continue without AI check.',det:m}}
  sudraw()});

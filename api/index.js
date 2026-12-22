@@ -374,7 +374,7 @@ async function ai_() {
   return AI;
 }
 
-async function claude_(prompt, mime, data, Result, fmt) {
+async function claude_(prompt, imgs, Result, fmt) {
   const client = await ai_();
   const res = await client.beta.messages.parse({
     model: 'claude-opus-5-5',
@@ -383,7 +383,7 @@ async function claude_(prompt, mime, data, Result, fmt) {
     fallbacks: 'default',
     output_config: { effort: 'medium', format: fmt(Result) },
     messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: mime, data: data } },
+      ...imgs.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.mime, data: x.data } })),
       { type: 'text', text: prompt },
     ] }],
   });
@@ -419,13 +419,13 @@ async function gmodels_() {
   return (GMODEL = ok.map(x => x.name.replace('models/', '')));
 }
 const wait_ = ms => new Promise(r => setTimeout(r, ms));
-async function gemini_(prompt, mime, data) {
+async function gemini_(prompt, imgs) {
   const schema = { type: 'OBJECT', properties: {
       part_seen: { type: 'STRING' }, part_matches: { type: 'BOOLEAN' }, piece_count: { type: 'INTEGER' },
       tools_seen: { type: 'ARRAY', items: { type: 'STRING' } }, tools_ok: { type: 'BOOLEAN' },
-      gauge_count: { type: 'INTEGER' }, note: { type: 'STRING' } },
-    required: ['part_seen', 'part_matches', 'piece_count', 'tools_seen', 'tools_ok', 'gauge_count', 'note'] };
-  const body = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: data } }, { text: prompt }] }],
+      gauge_count: { type: 'INTEGER' }, gauges_missing: { type: 'ARRAY', items: { type: 'STRING' } }, note: { type: 'STRING' } },
+    required: ['part_seen', 'part_matches', 'piece_count', 'tools_seen', 'tools_ok', 'gauge_count', 'gauges_missing', 'note'] };
+  const body = { contents: [{ role: 'user', parts: imgs.map(x => ({ inline_data: { mime_type: x.mime, data: x.data } })).concat([{ text: prompt }]) }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 } };
   // Free models are often busy (503) or rate limited (429): retry once, then move to the next Flash model.
   let list = process.env.GEMINI_MODEL ? [String(process.env.GEMINI_MODEL).trim()] : [];
@@ -459,6 +459,30 @@ async function gemini_(prompt, mime, data) {
   return out;
 }
 
+/* Fixed gauge sets with reference photos (api/ref). The AI compares the live photo with these. */
+const GSETS = [
+  { test: /insert/i, files: ['insert-gauges-1.jpg', 'insert-gauges-2.jpg'], list: [
+    'U-shaped snap gauge with white label 9.15 / 9.45',
+    'large plain U-shaped slot gauge (no label, biggest flat plate)',
+    'U-shaped snap gauge with white label 8.10 / 8.55',
+    'knurled double-ended plug gauge without label',
+    'small slotted block gauge with white label',
+    'thick cylindrical gauge with black and yellow GO-OK / NO-GO label 9.58 / 9.85 mm (hollow bore at the end)',
+    'knurled double-ended plug gauge with white label 9.10 / 9.40',
+    'double-ended plug gauge with yellow and black GO-OK / NO-GO label' ] },
+];
+const REFS = {};
+function gset_(part) {
+  const g = GSETS.find(x => x.test.test(part));
+  if (!g) return null;
+  const fs = require('fs'), path = require('path');
+  const imgs = g.files.map(f => {
+    if (!REFS[f]) { try { REFS[f] = fs.readFileSync(path.join(__dirname, 'ref', f)).toString('base64'); } catch (e) { REFS[f] = ''; } }
+    return { mime: 'image/jpeg', data: REFS[f] };
+  }).filter(x => x.data);
+  return { list: g.list, imgs };
+}
+
 async function setupCheck_(req) {
   const img = String(req.image || '');
   const m = img.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
@@ -466,7 +490,9 @@ async function setupCheck_(req) {
   const part = str_(req.part), n = Math.max(1, Math.min(200, parseInt(req.n, 10) || 40));
   const tools = (Array.isArray(req.tools) ? req.tools : []).map(str_).filter(Boolean).slice(0, 8);
   const coil = /wire/i.test(part);
-  const ng = Math.max(0, Math.min(30, parseInt(req.gauges, 10) || 0)), gdesc = str_(req.gaugeDesc);
+  const gs = gset_(part);
+  const ng = gs ? gs.list.length : Math.max(0, Math.min(30, parseInt(req.gauges, 10) || 0)), gdesc = str_(req.gaugeDesc);
+  const refN = gs ? gs.imgs.length : 0;
   if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) throw new Error('AI_NOT_SET_UP');
   const { z } = await import('zod');
   const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
@@ -477,10 +503,13 @@ async function setupCheck_(req) {
     tools_seen: z.array(z.string()),
     tools_ok: z.boolean(),
     gauge_count: z.number().int(),
+    gauges_missing: z.array(z.string()),
     note: z.string(),
   });
   const prompt =
-    'This photo is taken by a quality inspector at an incoming-material inspection table in a hose-fitting factory, ' +
+    (refN ? 'You get ' + (refN + 1) + ' images. The first ' + refN + ' are REFERENCE photos of the required gauge set (same gauges, ' +
+      'from above and from an angle). The LAST image is the LIVE photo to check. Count pieces and tools only in the LIVE photo.\n\n' : '') +
+    'The ' + (refN ? 'LIVE ' : '') + 'photo is taken by a quality inspector at an incoming-material inspection table in a hose-fitting factory, ' +
     'just before inspecting a sample. Check the photo and fill the fields.\n\n' +
     'Part to be inspected: ' + part + '.\n' +
     (coil
@@ -488,22 +517,30 @@ async function setupCheck_(req) {
       : 'Count the sample pieces of this part on the table. You are NOT told how many there should be: count only what you ' +
         'really see, one by one, and never guess or round. If they are in rows or a grid, count each row and add the rows up. ' +
         'Count only pieces of this part, not gauges, tools or other objects. Put the exact count in piece_count.\n') +
-    (ng ? 'A set of ' + ng + ' gauges for this part must also be on the table' + (gdesc ? ' (' + gdesc + ')' : '') + '. Count the gauges you can see in gauge_count (do not count the Vernier caliper).\n' : 'Set gauge_count to 0.\n') +
+    (gs ? 'These ' + ng + ' gauges (shown in the reference photos) must all be on the table in the LIVE photo:\n' +
+        gs.list.map((x, i) => (i + 1) + '. ' + x).join('\n') + '\nCompare by shape, size, knurling and label colour. ' +
+        'Put in gauges_missing the exact names (from this list) of the gauges you cannot find in the LIVE photo, and in gauge_count how many of the ' + ng + ' you found. ' +
+        'Do not count the Vernier caliper or other tools as gauges.\n'
+      : ng ? 'A set of ' + ng + ' gauges for this part must also be on the table' + (gdesc ? ' (' + gdesc + ')' : '') + '. Count the gauges you can see in gauge_count (do not count the Vernier caliper). Set gauges_missing to [].\n'
+      : 'Set gauge_count to 0 and gauges_missing to [].\n') +
     'Tools that must be visible: ' + (tools.length ? tools.join(', ') : 'none') + '. A tool written as "A / B" means either A or B is enough.\n\n' +
     'part_seen: what parts you see, in a few words. part_matches: true if the pieces look like the named part ' +
     '(for example brass inserts are small brass tubes, brass nuts are hexagon brass nuts, nylon nuts are plastic wing nuts). ' +
     'tools_seen: the measuring tools you can see. tools_ok: true only if every required tool is visible. ' +
     'note: one short sentence in simple English for the inspector, saying what is missing or wrong, or "OK" if nothing is.';
-  const r = process.env.GEMINI_API_KEY ? await gemini_(prompt, m[1], m[2]) : await claude_(prompt, m[1], m[2], Result, betaZodOutputFormat);
+  const imgs = (gs ? gs.imgs : []).concat([{ mime: m[1], data: m[2] }]);
+  const r = process.env.GEMINI_API_KEY ? await gemini_(prompt, imgs) : await claude_(prompt, imgs, Result, betaZodOutputFormat);
+  const miss = (Array.isArray(r.gauges_missing) ? r.gauges_missing : []).map(str_).filter(Boolean);
+  if (gs) r.gauge_count = Math.min(ng, Math.max(0, miss.length ? ng - miss.length : r.gauge_count));
   const countOk = coil || r.piece_count >= n - 2;   // 1-2 pieces miscount is accepted (Rishab, 2026-12-18)
   const gaugeOk = !ng || r.gauge_count >= ng - 2;
   const ok = !!(r.part_matches && r.tools_ok && countOk && gaugeOk);
   const why = [];
   if (!r.part_matches) why.push('Part does not look like ' + part + ' (seen: ' + r.part_seen + ')');
   if (!coil && !countOk) why.push('Only ' + r.piece_count + ' pieces found, place ' + n);
-  if (!gaugeOk) why.push('Only ' + r.gauge_count + ' gauges found, place all ' + ng + ' gauges');
+  if (!gaugeOk) why.push('Only ' + r.gauge_count + ' of ' + ng + ' gauges found' + (miss.length ? '. Missing: ' + miss.join('; ') : ''));
   if (!r.tools_ok) why.push('Required tools not all visible (' + (tools.join(', ') || '-') + ')');
-  return { ok: ok, count: coil ? null : r.piece_count, n: n, gauges: ng ? r.gauge_count : null, part_seen: r.part_seen, tools_seen: r.tools_seen,
+  return { ok: ok, count: coil ? null : r.piece_count, n: n, gauges: ng ? r.gauge_count : null, missing: miss, part_seen: r.part_seen, tools_seen: r.tools_seen,
     note: ok ? r.note : why.join('. ') + '.', at: nowIST_() };
 }
 
