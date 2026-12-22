@@ -215,7 +215,7 @@ body.ovo{overflow:hidden}body.ovo .bnav{display:none}
 <label class="f">Reviewed By<select id="q_rb"></select></label>
 <button class="p" onclick="sq()">Save Report</button></div></div></div>
 <details class="cd sr" id="srd"><summary><h2>Saved reports <span class="cnt" id="qcnt">0</span></h2></summary><div class="flt"><div class="fl1"><input id="gq" type="search" placeholder="🔍 Search GRN, part, vendor" oninput="draw2()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="gf" onchange="draw2()"></label><label>To<input type="date" id="gt" onchange="draw2()"></label><button type="button" onclick="['#gq','#gf','#gt'].forEach(s=>$(s).value='');draw2()">Clear</button></div><div class="mu fcn" id="gcn"></div></div><div id="ql"></div></details>
-<div class="cd ov" id="r02" hidden><div class="ph"><button class="cl" onclick="cr()">✕ Close</button><span class="sp"></span><button id="rdel" class="dl" onclick="delr()">Delete</button><button class="p pb" onclick="pr('r02')">🖨 Print</button></div><div id="rbody"></div></div>
+<div class="cd ov" id="r02" hidden><div class="ph"><button class="cl" onclick="history.state&&history.state.rep?history.back():cr()">← Back</button><span class="sp"></span><button id="rdel" class="dl" onclick="delr()">Delete</button><button class="p pb" onclick="pr('r02')">🖨 Print</button></div><div id="rbody"></div></div>
 </div>
 <p class="mu foot">Data is saved only in this phone / browser for now.</p>
 </main>
@@ -508,8 +508,9 @@ function sq(){
   $('#lot').value='';$('#q2f').hidden=true;draw2();vq(q.id);done('Report saved · '+q.st);
 }
 let RID=null;function cr(){$('#r02').hidden=true;document.body.classList.remove('ovo')}
-function delr(){const b=$('#rdel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';setTimeout(()=>{if(b.textContent!=='Delete')b.textContent='Delete'},4000);return}Q=Q.filter(q=>q.id!==RID);saveQ();draw2();cr()}
-function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);RID=id;$('#rdel').textContent='Delete';$('#r02').hidden=false;$('#r02').scrollTop=0;document.body.classList.add('ovo');if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
+window.addEventListener('popstate',()=>{if(!$('#r02').hidden)cr()});
+function delr(){const b=$('#rdel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';setTimeout(()=>{if(b.textContent!=='Delete')b.textContent='Delete'},4000);return}Q=Q.filter(q=>q.id!==RID);saveQ();draw2();history.state&&history.state.rep?history.back():cr()}
+function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);RID=id;$('#rdel').textContent='Delete';$('#r02').hidden=false;$('#r02').scrollTop=0;document.body.classList.add('ovo');if(!(history.state&&history.state.rep))history.pushState({rep:1},'');if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
 async function lph(q){try{const m=await api('photos',{id:q.id});for(const k in m)if(q.ph[k])q.ph[k].u=m[k].u;const v=Q.find(x=>x.id===q.id);if(v&&!$('#r02').hidden&&$('#rbody').innerHTML.includes('Loading photo'))$('#rbody').innerHTML=repq(v)}catch(e){sst('err','Photos could not load: '+e.message)}}
 function repq(q){
   /* Paper format: page 1 portrait = pieces 1-5 + remarks + qty; next pages landscape = pieces 6-40 (35 per row), 8 parameters per page */
