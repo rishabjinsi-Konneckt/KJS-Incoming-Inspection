@@ -533,7 +533,7 @@ async function setupCheck_(req) {
   const miss = (Array.isArray(r.gauges_missing) ? r.gauges_missing : []).map(str_).filter(Boolean);
   if (gs) r.gauge_count = Math.min(ng, Math.max(0, miss.length ? ng - miss.length : r.gauge_count));
   const countOk = coil || r.piece_count >= n - 2;   // 1-2 pieces miscount is accepted (Rishab, 2026-12-18)
-  const gaugeOk = !ng || r.gauge_count >= ng - 2;
+  const gaugeOk = !ng || (r.gauge_count >= ng && !miss.length);   // all gauges required, no allowance (Rishab, 2026-12-22)
   const ok = !!(r.part_matches && r.tools_ok && countOk && gaugeOk);
   const why = [];
   if (!r.part_matches) why.push('Part does not look like ' + part + ' (seen: ' + r.part_seen + ')');
