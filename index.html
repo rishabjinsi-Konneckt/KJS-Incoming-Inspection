@@ -606,7 +606,7 @@ async function load(manual){if(manual)sst('wait','Refreshing…');
   const nq=d.Q.map(q=>{const o=oldQ[q.id];if(q.ph&&o&&o.ph)for(const k in q.ph)if(o.ph[k]&&o.ph[k].u)q.ph[k].u=o.ph[k].u;return q});
   R.length=0;d.R.forEach(x=>R.push(x));Q.length=0;nq.forEach(x=>Q.push(x));
   applyOut();
-  if(!d.R.length&&!d.Q.length&&!OUT.length){seedR().forEach(x=>R.push(x))}
+  // old paper lots (S.No 29-40) are no longer re-added when the server is empty
   READY=false;let mx=Math.max(28,...R.map(r=>r.sn||0));R.forEach(r=>{if(!r.sn)r.sn=++mx});
   SN={R:{},Q:{}};d.R.forEach(x=>SN.R[x.id]=sig('R',x));d.Q.forEach(x=>SN.Q[x.id]=sig('Q',x));
   OUT.forEach(o=>{if(o.op==='del')delete SN[o.k][o.id];else SN[o.k][o.id]=sig(o.k,o.rec)});
