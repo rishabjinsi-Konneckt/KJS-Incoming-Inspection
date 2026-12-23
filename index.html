@@ -532,11 +532,11 @@ function sq(){
 const APR=[['Pooja','Pooja'],['Rakesh Sharma','Rakesh Sharma'],['Rishab','Rishab (Admin)']],apn=b=>(APR.find(x=>x[0]===b)||[0,b||''])[1];
 function unlot(id){const q=Q.find(x=>x.id===id);if(!q)return;R.forEach(r=>{if((q.lots||[]).includes(r.id))r.st='Pending'});save();draw()}
 function apbar(q){const e=$('#apb');if(!e)return;if(q.apr==='Done'){e.className='apb ok';e.innerHTML=`✓ Approved by <b>${esc(apn(q.apBy))}</b> · ${esc(q.apAt||'')}`;return}
- e.className='apb';e.innerHTML=ME&&ME.approver?`<b>Pending for approval</b><div class="apr"><button class="p" id="apgo" onclick="apv()">✓ Approve as ${esc(apn(ME.name))}</button></div>`:`<b>Pending for approval</b><div class="mu" style="margin-top:4px">Pooja, Rakesh Sharma or Rishab can approve this report.</div>`}
+ e.className='apb';e.innerHTML=ME&&ME.approver?`<b>Pending for approval</b><div class="apr"><button class="p" id="apgo" onclick="apv()">✓ Approve</button></div>`:`<b>Pending for approval</b><div class="mu" style="margin-top:4px">Pooja, Rakesh Sharma or Rishab can approve this report.</div>`}
 async function apv(){const q=Q.find(x=>x.id===RID);if(!q)return;const by=ME&&ME.name;
  const b=$('#apgo');b.disabled=true;b.textContent='Approving…';
  try{const r=await api('approve',{id:q.id});q.apr=r.apr;q.apBy=r.apBy;q.apAt=r.apAt;try{cacheQ()}catch(e){}apbar(q);$('#rbody').innerHTML=repq(q);draw2();done('Approved · '+apn(by))}
- catch(e){alert(String(e.message||e));b.disabled=false;b.textContent='✓ Approve as '+apn(by)}}
+ catch(e){alert(String(e.message||e));b.disabled=false;b.textContent='✓ Approve'}}
 let RID=null;function cr(){$('#r02').hidden=true;document.body.classList.remove('ovo')}
 window.addEventListener('popstate',()=>{if(!$('#r02').hidden)cr()});
 function delr(){const b=$('#rdel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';setTimeout(()=>{if(b.textContent!=='Delete')b.textContent='Delete'},4000);return}unlot(RID);Q=Q.filter(q=>q.id!==RID);saveQ();draw2();history.state&&history.state.rep?history.back():cr()}
