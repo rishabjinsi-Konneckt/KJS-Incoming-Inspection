@@ -376,7 +376,7 @@ async function sync_(ops) {
 /* ================= Inspection Status (column L of Childpart "4. Incoming") =================
  * Only that one column is written. Values: Pending / Pending for approval / Done. */
 const ST = { P: 'Pending', A: 'Pending for approval', D: 'Done' };
-const INSPECTED = /brass insert|brass nut|nylon nut|ss wire|ss cap/i;
+const INSPECTED = /^(brass insert|brass nut|nylon nut|ss wire|ss cap)/i;
 let DV = false;
 function colA1_(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
 async function statusL_(Qin) {
