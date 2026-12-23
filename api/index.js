@@ -272,7 +272,8 @@ function cleanRec_(rec) {
   return rec;
 }
 
-async function put_(k, rec) {
+async function put_(k, rec, opt) {
+  opt = opt || {};
   rec = cleanRec_(rec);
   const T = TABS[k], id = String(rec.id), stamp = nowIST_();
   let photoRows = null;
@@ -290,12 +291,20 @@ async function put_(k, rec) {
     rec = Object.assign({}, rec, { ph: ph });
     if (!photoRows.length) photoRows = null;   // photos already on the server, keep them
   }
+  const rows = await readTab_(k);
+  const at = rows.findIndex(x => String(x[0]) === id);
+  if (k === 'Q' && !opt.approved) {
+    // approval is only set by the approve action (PIN checked); a plain save keeps what the server has
+    let old = null;
+    if (at >= 0) { try { old = JSON.parse(rows[at][T.head.length - 1] || 'null'); } catch (e) { old = null; } }
+    rec = Object.assign({}, rec);
+    if (old && old.apr === 'Done') { rec.apr = 'Done'; rec.apBy = old.apBy; rec.apAt = old.apAt; }
+    else { rec.apr = 'Pending for approval'; delete rec.apBy; delete rec.apAt; }
+  }
   const json = JSON.stringify(rec);
   if (json.length > CHUNK) throw new Error('Record is too large to save');
   const line = [id].concat(T.row(rec).map(v => v == null ? '' : v), [stamp, json]);
 
-  const rows = await readTab_(k);
-  const at = rows.findIndex(x => String(x[0]) === id);
   if (at >= 0) {
     await gapi_(QC_ID, '/values/' + encodeURIComponent(q_(T.name) + '!A' + (at + 2)) + '?valueInputOption=RAW',
       { method: 'PUT', body: { values: [line] } });
@@ -360,7 +369,68 @@ async function sync_(ops) {
     else throw new Error('Unknown operation');
     done.push(op.n);
   }
-  return { done: done, at: nowIST_() };
+  const l = ops.some(o => o.k === 'Q') ? await statusSafe_() : null;
+  return { done: done, at: nowIST_(), status: l };
+}
+
+/* ================= Inspection Status (column L of Childpart "4. Incoming") =================
+ * Only that one column is written. Values: Pending / Pending for approval / Done. */
+const ST = { P: 'Pending', A: 'Pending for approval', D: 'Done' };
+const INSPECTED = /brass insert|brass nut|nylon nut|ss wire|ss cap/i;
+let DV = false;
+function colA1_(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+async function statusL_(Qin) {
+  const [inc] = await read_(CP_ID, [q_(CP_TAB.incoming) + '!A1:Z']);
+  const h = inc[0] || [];
+  const c = { g: col_(h, 'GRN No'), p: col_(h, 'Child Part'), q: col_(h, 'Qty Received'), rem: col_(h, 'Remarks'), st: col_(h, 'Inspection Status') };
+  if (c.st < 0 || c.g < 0 || c.p < 0) return { changed: 0, note: 'Inspection Status column not found' };
+  const Q = Qin || (await getRecords_()).Q;
+  const rep = {};
+  Q.forEach(q => { if (q && q.grn && q.part) { const k = String(q.grn).toUpperCase() + '|' + partName_(q.part).toLowerCase(); rep[k] = q.apr === 'Done' ? ST.D : ST.A; } });
+  const data = [];
+  inc.slice(1).forEach((r, i) => {
+    const g = str_(r[c.g]).toUpperCase(), p = partName_(r[c.p]);
+    if (!g || !p || !INSPECTED.test(p) || /nylon insert/i.test(p)) return;
+    if (c.q >= 0 && num_(r[c.q]) <= 0) return;
+    if (c.rem >= 0 && /^opening balance/i.test(str_(r[c.rem]))) return;
+    const want = rep[g + '|' + p.toLowerCase()] || ST.P;
+    if (str_(r[c.st]) !== want) data.push({ range: q_(CP_TAB.incoming) + '!' + colA1_(c.st) + (i + 2), values: [[want]] });
+  });
+  if (data.length) await gapi_(CP_ID, '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data: data } });
+  if (!DV) {
+    try {
+      const j = await gapi_(CP_ID, '?fields=sheets.properties(sheetId,title)');
+      const sh = (j.sheets || []).find(x => x.properties.title === CP_TAB.incoming);
+      if (sh) await gapi_(CP_ID, ':batchUpdate', { method: 'POST', body: { requests: [{ setDataValidation: {
+        range: { sheetId: sh.properties.sheetId, startRowIndex: 1, startColumnIndex: c.st, endColumnIndex: c.st + 1 },
+        rule: { condition: { type: 'ONE_OF_LIST', values: [ST.P, ST.A, ST.D].map(v => ({ userEnteredValue: v })) }, showCustomUi: true, strict: false } } }] } });
+      DV = true;
+    } catch (e) { /* dropdown is only cosmetic */ }
+  }
+  return { changed: data.length };
+}
+async function statusSafe_(Q) { try { return await statusL_(Q); } catch (e) { return { error: String(e.message || e) }; } }
+
+const APPROVERS = ['Pooja', 'Rakesh Sharma', 'Rishab'];
+function pinOk_(name, pin) {
+  let pins = {};
+  try { pins = JSON.parse(process.env.APPROVER_PINS || '{}'); } catch (e) { pins = {}; }
+  const want = String(pins[name] || process.env.APPROVER_PIN || '0000');
+  const a = Buffer.from(String(pin || '')), b = Buffer.from(want);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+async function approve_(req) {
+  const by = String(req.by || '');
+  if (APPROVERS.indexOf(by) < 0) throw new Error('Only Pooja, Rakesh Sharma or Rishab can approve');
+  if (!pinOk_(by, req.pin)) throw new Error('Wrong PIN');
+  const rows = await readTab_('Q');
+  const row = rows.find(x => String(x[0]) === String(req.id));
+  if (!row) throw new Error('Report not found on server yet. Wait for it to save, then approve.');
+  const rec = JSON.parse(row[TABS.Q.head.length - 1]);
+  rec.apr = 'Done'; rec.apBy = by; rec.apAt = nowIST_();
+  await put_('Q', rec, { approved: true });
+  const l = await statusSafe_();
+  return { apr: rec.apr, apBy: rec.apBy, apAt: rec.apAt, status: l };
 }
 
 /* ================= AI setup check (photo of sample pieces + tools) ================= */
@@ -562,12 +632,15 @@ async function handle_(req) {
   switch (req.fn) {
     case 'getAll': {
       const [g, rec] = await Promise.all([grns_(), getRecords_()]);
+      await serial_(() => statusSafe_(rec.Q));
       return { grns: g, at: nowIST_(), R: rec.R, Q: rec.Q };
     }
     case 'grns': return { grns: await grns_(), at: nowIST_() };
     case 'photos': return photos_(req.id);
     case 'sync': return serial_(() => sync_(req.ops));
     case 'setupCheck': return setupCheck_(req);
+    case 'approve': return serial_(() => approve_(req));
+    case 'status': return serial_(() => statusSafe_());
     case 'ping': return { ok: true, at: nowIST_() };
     default: throw new Error('Unknown action: ' + req.fn);
   }
