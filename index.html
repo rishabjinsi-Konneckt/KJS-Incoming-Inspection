@@ -153,8 +153,13 @@ body.ovo{overflow:hidden}body.ovo .bnav{display:none}
 .apr{display:flex;gap:6px;margin-top:8px}.apr select,.apr input{margin:0;min-height:40px;padding:6px 8px;font-size:14px}.apr select{flex:1.4}.apr input{flex:1;min-width:0;text-align:center;letter-spacing:.2em}.apr button{width:auto;margin:0;padding:6px 14px;font-size:14px}
 .apc{font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--wab);color:var(--wa);margin-right:4px;white-space:nowrap}.apc.ok{background:var(--okb);color:var(--ok)}.cnt.wa{background:var(--wab);color:var(--wa)}
 @media print{body.pr #apb{display:none}}
+.me{margin-top:4px}.me a{color:#fff;text-decoration:underline}
+.lg{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;padding:14px}.lg[hidden]{display:none}.lgc{max-width:460px;margin:20px auto}
+.lgh{background:var(--hd);color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:14px}.lgh b{display:block;font-size:18px}.lgh span{font-size:12px;opacity:.85}
+.lgb{background:var(--cd);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.07)}.lgb h2{margin:0 0 4px}.lgb p.mu{margin:0 0 14px}.lgb input{letter-spacing:.3em;text-align:center}.lge{color:var(--ng);font-size:13px;min-height:18px;margin:0 0 8px}
 </style></head>
-<body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div></header>
+<body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div><div class="sub me" id="me"></div></header>
+<div id="lg" class="lg" hidden><div class="lgc"><div class="lgh"><b>KJS Incoming Inspection</b><span>Konneckt · Quality Control</span></div><div class="lgb"><h2>Sign in</h2><p class="mu">Select your name and enter your PIN.</p><label class="f">Name<select id="lgn"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option><option value="Rishab">Rishab (Admin)</option></select></label><label class="f">PIN<input id="lgp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')lgo()"></label><p id="lge" class="lge"></p><button class="p" id="lgb" onclick="lgo()">Sign in →</button></div></div></div>
 <main>
 
 
@@ -527,11 +532,11 @@ function sq(){
 const APR=[['Pooja','Pooja'],['Rakesh Sharma','Rakesh Sharma'],['Rishab','Rishab (Admin)']],apn=b=>(APR.find(x=>x[0]===b)||[0,b||''])[1];
 function unlot(id){const q=Q.find(x=>x.id===id);if(!q)return;R.forEach(r=>{if((q.lots||[]).includes(r.id))r.st='Pending'});save();draw()}
 function apbar(q){const e=$('#apb');if(!e)return;if(q.apr==='Done'){e.className='apb ok';e.innerHTML=`✓ Approved by <b>${esc(apn(q.apBy))}</b> · ${esc(q.apAt||'')}`;return}
- e.className='apb';e.innerHTML=`<b>Pending for approval</b><div class="apr"><select id="apby"><option value="">Approver</option>${APR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><input id="appin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off"><button class="p" id="apgo" onclick="apv()">Approve</button></div>`}
-async function apv(){const q=Q.find(x=>x.id===RID);if(!q)return;const by=$('#apby').value,pin=$('#appin').value.trim();if(!by)return alert('Select approver');if(!pin)return alert('Enter PIN');
+ e.className='apb';e.innerHTML=ME&&ME.approver?`<b>Pending for approval</b><div class="apr"><button class="p" id="apgo" onclick="apv()">✓ Approve as ${esc(apn(ME.name))}</button></div>`:`<b>Pending for approval</b><div class="mu" style="margin-top:4px">Pooja, Rakesh Sharma or Rishab can approve this report.</div>`}
+async function apv(){const q=Q.find(x=>x.id===RID);if(!q)return;const by=ME&&ME.name;
  const b=$('#apgo');b.disabled=true;b.textContent='Approving…';
- try{const r=await api('approve',{id:q.id,by,pin});q.apr=r.apr;q.apBy=r.apBy;q.apAt=r.apAt;try{cacheQ()}catch(e){}apbar(q);$('#rbody').innerHTML=repq(q);draw2();done('Approved · '+apn(by))}
- catch(e){alert(String(e.message||e));b.disabled=false;b.textContent='Approve'}}
+ try{const r=await api('approve',{id:q.id});q.apr=r.apr;q.apBy=r.apBy;q.apAt=r.apAt;try{cacheQ()}catch(e){}apbar(q);$('#rbody').innerHTML=repq(q);draw2();done('Approved · '+apn(by))}
+ catch(e){alert(String(e.message||e));b.disabled=false;b.textContent='✓ Approve as '+apn(by)}}
 let RID=null;function cr(){$('#r02').hidden=true;document.body.classList.remove('ovo')}
 window.addEventListener('popstate',()=>{if(!$('#r02').hidden)cr()});
 function delr(){const b=$('#rdel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';setTimeout(()=>{if(b.textContent!=='Delete')b.textContent='Delete'},4000);return}unlot(RID);Q=Q.filter(q=>q.id!==RID);saveQ();draw2();history.state&&history.state.rep?history.back():cr()}
@@ -564,7 +569,14 @@ function repq(q){
 function insp(id){const q=Q.find(x=>(x.lots||[]).includes(id)||x.lot==id);nav('v02');if(q){vq(q.id);return}const r=R.find(x=>x.id==id);if(!r||r.st!=='Pending')return alert('No F-QA-02 report found for this lot');$('#lot').value=lk(r);ld();$('#q2f').scrollIntoView()}
 
 /* ===== Server sync (Vercel /api → Google Sheet "Incoming Inspection Data") ===== */
-async function api(fn,o){const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({fn},o||{}))});let j;try{j=await r.json()}catch(e){throw new Error('Server not reachable ('+r.status+')')}if(!j.ok)throw new Error(j.error||'Server error');return j.data}
+async function api(fn,o){const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({fn,token:TOK},o||{}))});let j;try{j=await r.json()}catch(e){throw new Error('Server not reachable ('+r.status+')')}if(!j.ok){if(j.error==='LOGIN'&&fn!=='login'){logout(1);throw new Error('Please log in again')}throw new Error(j.error||'Server error')}return j.data}
+let TOK=localStorage.getItem('kjs_tok')||'',ME=null;try{ME=JSON.parse(localStorage.getItem('kjs_me')||'null')}catch(e){}
+function lgShow(){$('#lg').hidden=false;$('#lgp').value='';document.body.classList.add('ovo')}
+function logout(x){TOK='';ME=null;localStorage.removeItem('kjs_tok');localStorage.removeItem('kjs_me');meDraw();lgShow();if(x)$('#lge').textContent='Session ended. Please log in again.'}
+async function lgo(){const n=$('#lgn').value,pn=$('#lgp').value.trim(),b=$('#lgb'),e=$('#lge');e.textContent='';if(!n)return e.textContent='Select your name';if(!pn)return e.textContent='Enter your PIN';b.disabled=true;b.textContent='Signing in…';
+ try{const d=await api('login',{name:n,pin:pn});TOK=d.token;ME={name:d.name,role:d.role,approver:d.approver};localStorage.setItem('kjs_tok',TOK);localStorage.setItem('kjs_me',JSON.stringify(ME));$('#lg').hidden=true;document.body.classList.remove('ovo');meDraw();flush();load()}
+ catch(x){e.textContent=String(x.message||x)}b.disabled=false;b.textContent='Sign in →'}
+function meDraw(){const e=$('#me');if(e)e.innerHTML=ME?`${esc(ME.name)}${ME.role==='Admin'?' (Admin)':''} · <a href="#" onclick="logout();return false">Sign out</a>`:'';['#gcb','#cb'].forEach(id=>{const s=$(id);if(!s)return;if(ME&&[...s.options].some(o=>o.value===ME.name||o.text===ME.name)){s.value=ME.name;s.disabled=true}else s.disabled=false})}
 function strip(q){if(!q||!q.ph)return q;const c=Object.assign({},q,{ph:{}});for(const k in q.ph)c.ph[k]={t:q.ph[k].t};return c}
 const sig=(k,x)=>JSON.stringify(k==='Q'?strip(x):x);
 var OUT=[],SN={R:{},Q:{}},READY=false,BUSY=false,SEQ=0,RT=null,LAST='';
@@ -602,8 +614,8 @@ async function load(manual){if(manual)sst('wait','Refreshing…');
   track();draw();if(!$('#v02').hidden)draw2();
   if(!OUT.length)sst('ok','✓ Connected · '+d.at)}
  catch(e){READY=true;sst('err','⚠ Offline: showing copy saved on this phone · '+e.message);console.warn(e);if(manual)alert('Could not refresh: '+e.message)}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();load()}});
-window.addEventListener('online',()=>{flush();load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOK){flush();load()}});
+window.addEventListener('online',()=>{if(TOK){flush();load()}});
 snap();READY=true;
-draw();load();
+draw();meDraw();if(TOK)load();else lgShow();
 </script></body></html>

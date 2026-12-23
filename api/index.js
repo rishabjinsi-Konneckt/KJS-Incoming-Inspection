@@ -411,18 +411,39 @@ async function statusL_(Qin) {
 }
 async function statusSafe_(Q) { try { return await statusL_(Q); } catch (e) { return { error: String(e.message || e) }; } }
 
+/* ================= Login (name + PIN) =================
+ * PINs: Vercel env USER_PINS = {"Pooja":"1234", ...}; anyone not listed uses USER_PIN or 0000. */
+const USERS = { 'Gurdeep': 'User', 'Pooja': 'User', 'Rakesh Sharma': 'User', 'Rishab': 'Admin' };
 const APPROVERS = ['Pooja', 'Rakesh Sharma', 'Rishab'];
+const DAYS = 30;
+function secret_() { return crypto.createHash('sha256').update('kjs-login|' + (process.env.SESSION_SECRET || readKey_().private_key)).digest(); }
+function sign_(s) { return crypto.createHmac('sha256', secret_()).update(s).digest('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_'); }
+function userOf_(tok) {
+  const [b, sg] = String(tok || '').split('.');
+  if (!b || !sg) return null;
+  const want = sign_(b);
+  if (want.length !== sg.length || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(sg))) return null;
+  let d; try { d = JSON.parse(Buffer.from(b.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()); } catch (e) { return null; }
+  if (!d || !USERS[d.n] || !(d.e > Date.now())) return null;
+  return { name: d.n, role: USERS[d.n], approver: APPROVERS.indexOf(d.n) >= 0 };
+}
+function login_(req) {
+  const n = String(req.name || '');
+  if (!USERS[n]) throw new Error('Select your name');
+  if (!pinOk_(n, req.pin)) throw new Error('Wrong PIN');
+  const b = b64url(JSON.stringify({ n: n, e: Date.now() + DAYS * 864e5 }));
+  return { token: b + '.' + sign_(b), name: n, role: USERS[n], approver: APPROVERS.indexOf(n) >= 0 };
+}
 function pinOk_(name, pin) {
   let pins = {};
-  try { pins = JSON.parse(process.env.APPROVER_PINS || '{}'); } catch (e) { pins = {}; }
-  const want = String(pins[name] || process.env.APPROVER_PIN || '0000');
+  try { pins = JSON.parse(process.env.USER_PINS || process.env.APPROVER_PINS || '{}'); } catch (e) { pins = {}; }
+  const want = String(pins[name] || process.env.USER_PIN || process.env.APPROVER_PIN || '0000');
   const a = Buffer.from(String(pin || '')), b = Buffer.from(want);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-async function approve_(req) {
-  const by = String(req.by || '');
+async function approve_(req, user) {
+  const by = user.name;
   if (APPROVERS.indexOf(by) < 0) throw new Error('Only Pooja, Rakesh Sharma or Rishab can approve');
-  if (!pinOk_(by, req.pin)) throw new Error('Wrong PIN');
   const rows = await readTab_('Q');
   const row = rows.find(x => String(x[0]) === String(req.id));
   if (!row) throw new Error('Report not found on server yet. Wait for it to save, then approve.');
@@ -629,7 +650,12 @@ async function setupCheck_(req) {
 /* ================= request handling ================= */
 
 async function handle_(req) {
+  if (req.fn === 'login') return login_(req);
+  if (req.fn === 'ping') return { ok: true, at: nowIST_() };
+  const user = userOf_(req.token);
+  if (!user) throw new Error('LOGIN');
   switch (req.fn) {
+    case 'me': return user;
     case 'getAll': {
       const [g, rec] = await Promise.all([grns_(), getRecords_()]);
       await serial_(() => statusSafe_(rec.Q));
@@ -639,9 +665,8 @@ async function handle_(req) {
     case 'photos': return photos_(req.id);
     case 'sync': return serial_(() => sync_(req.ops));
     case 'setupCheck': return setupCheck_(req);
-    case 'approve': return serial_(() => approve_(req));
+    case 'approve': return serial_(() => approve_(req, user));
     case 'status': return serial_(() => statusSafe_());
-    case 'ping': return { ok: true, at: nowIST_() };
     default: throw new Error('Unknown action: ' + req.fn);
   }
 }
