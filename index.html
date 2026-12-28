@@ -96,7 +96,7 @@ td.l{text-align:left}
  @page{size:A4 landscape;margin:10mm}
  @page port{size:A4 portrait;margin:10mm}
  @page land{size:A4 landscape;margin:8mm}
- body.pr #r02.tp{page:port}
+ body.pr #r02.tp{page:land}
  body.pr #r02 .ph{display:none}
  body.pr #r02{position:static;overflow:visible;padding:0}
  body.pr .q2pl{page:land}
@@ -161,6 +161,26 @@ body.ovo{overflow:hidden}body.ovo .bnav{display:none}
 body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{display:none}
 .h2b{display:flex;align-items:center;justify-content:space-between;gap:8px}.h2b>span{display:flex;align-items:center;gap:10px}.rpb{width:auto;margin:0;min-height:32px;padding:4px 12px;font-size:13px;font-weight:600;border:1px solid var(--bd);background:var(--cd);color:var(--nv,#1e3a5f);border-radius:8px}
 .rmo{width:auto;margin:0;min-height:38px;padding:4px 8px;font-size:14px}
+/* report print style: matches PM check sheet (F-Main-03) */
+.pmf,#repcd{font-family:Lato,"Segoe UI",Calibri,Arial,sans-serif}
+.dh{display:grid;grid-template-columns:22% 1fr 20%;align-items:center;background:#101010;color:#fff;border-bottom:4px solid #d93f12;padding:8px 12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dh2{text-align:center;font-weight:800;font-size:22px;letter-spacing:.3px}.dh3{font-size:10.5px;line-height:1.5}
+.lgo{display:inline-flex;flex-direction:column;align-items:center;line-height:1}.lgo b{font-weight:300;font-size:26px;letter-spacing:2px;color:#ddd}.lgo span{color:#e2461d;font-size:8px;letter-spacing:9px;margin-top:2px;padding-left:9px}
+.lgo img{height:46px;display:block}
+.ist{display:flex;border:1px solid #444;border-top:0}.ist>div{flex:1;padding:3px 7px;border-left:1px solid #999;min-width:0}.ist>div:first-child{border-left:0;flex:1.6}.ist span{display:block;font-size:9px;color:#666}.ist b{display:block;font-size:13px;font-weight:700;color:#111;overflow-wrap:anywhere}.ist .bad{background:#fdeae3;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ist .bad b{color:#c62828}
+.pmf .obt{border-collapse:collapse;margin:0}.pmf .obt th{background:#3a3a3a;color:#fff;font-weight:700;font-size:10px;border:1px solid #777;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pmf .obt th.on{font-size:8px;padding:2px 0}
+.pmf .obt td{border:1px solid #bbb;font-size:9.5px;padding:3px 4px}.pmf .obt td.sn{font-weight:700;font-size:13px}.pmf .obt td.l{font-weight:600}
+.pmf .obt td.oc{font-size:8px;padding:2px 0;text-align:center;word-break:break-word;line-height:1.1}.pmf .obt td.oc.bd{background:#fdeae3;color:#c62828;font-weight:700}
+.pmf .obt tr.nr td{background:#fdeae3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rmk{text-align:center}.rmk .pill{background:#fff;color:#111;margin:0}.rmk small{display:block;font-size:8px;color:#444;margin-top:2px}.pill{display:inline-block;padding:1px 10px;border:1.5px solid #111;border-radius:999px;font-weight:800;font-size:10px}.rmk .pill.ng{background:#d93f12;border-color:#d93f12;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rmb{display:flex;gap:14px;border:1px solid #444;border-top:0;padding:6px 8px;font-size:11px;min-height:34px}.rmb>b{white-space:nowrap}
+.sgb{display:flex;border:1px solid #444;border-top:1px solid #bbb}.sgb>div{flex:1;padding:4px 8px 6px;font-size:13px;min-height:44px;display:flex;flex-direction:column;justify-content:flex-end}.sgb i{font-style:normal;font-size:10px;color:#444;min-height:14px}
+.pgn{display:flex;justify-content:space-between;font-size:8.5px;color:#555;margin-top:3px}
+.rt21 th{background:#3a3a3a;color:#fff;font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rs{display:inline-block;padding:1px 8px;border:1.5px solid;border-radius:999px;font-weight:800;font-size:11px}.rs.ac{color:#1b7a3a}.rs.rj{color:#c62828}
+@media print{body.pr .dh2,body.pr .dh3,body.pr .pmf .obt th,body.pr .rt21 th{color:#fff!important}body.pr .ist .bad b,body.pr .pmf .obt td.oc.bd{color:#c62828!important}body.pr .pill.ng{color:#fff!important}body.pr .pmf .obt td{border-color:#bbb}body.pr .pt.sgb{display:flex}body.pr #pt21{display:block}
+ body.pr main{padding:0!important}body.pr main,body.pr .view,body.pr #r02,body.pr #rbody,body.pr .q2one,body.pr .q2one .sc{max-width:none!important;width:100%!important;margin-left:0!important;margin-right:0!important}
+ body.pr #repcd .sc{overflow:visible}body.pr #rt{width:100%;font-size:9px}body.pr #rt th{font-size:8.5px;padding:3px 2px}body.pr #rt td{padding:3px 2px;border-color:#bbb}}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div><div class="sub me" id="me"></div></header>
 <div id="lg" class="lg" hidden><div class="lgc"><div class="lgh"><b>KJS Incoming Inspection</b><span>Konneckt · Quality Control</span></div><div class="lgb"><h2>Sign in</h2><p class="mu">Select your name and enter your PIN.</p><label class="f">Name<select id="lgn"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option><option value="Rishab">Rishab (Admin)</option></select></label><label class="f">PIN<input id="lgp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')lgo()"></label><p id="lge" class="lge"></p><button class="p" id="lgb" onclick="lgo()">Sign in →</button></div></div></div>
@@ -203,8 +223,8 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 <div class="cd"><h2 class="h2b"><span><span class="num">2</span>Received material</span><button type="button" class="rpb" onclick="r21o()">🖨 F-QA-21</button></h2><div class="flt" hidden><div class="fl1"><input id="fq" type="search" placeholder="🔍 Search GRN, supplier, part" oninput="draw()"><button type="button" class="fb" title="Date filter" onclick="this.closest('.flt').classList.toggle('open')">📅</button></div><div class="fl2"><label>From<input type="date" id="ff" onchange="draw()"></label><label>To<input type="date" id="ft" onchange="draw()"></label><button type="button" onclick="fclr()">Clear</button></div><div class="mu fcn" id="fcn"></div></div><div id="list"></div></div>
 
 <div class="cd ov" id="repcd" hidden><div class="ph"><button class="cl" onclick="history.state&&history.state.r21?history.back():r21c()">← Back</button><span class="sp"></span><select id="rmo" class="rmo" onchange="draw()"></select><button class="p pb" onclick="pr('repcd')">🖨 Print</button></div>
-<div class="pt"><b>RAW MATERIAL INSPECTION REPORT</b> · KJS Technocrats Industries · Fmt No: F-QA-21 · Rev. No. 00 · Eff. Date 01.04.2019</div>
-<div class="sc" style="margin-top:10px"><table id="rt"></table></div></div>
+<div class="pt" id="pt21"></div>
+<div class="sc" style="margin-top:10px"><table id="rt" class="rt21"></table></div><div class="sgb pt"><div><i></i>Prepared By :</div><div><i></i>Approved By :</div></div></div>
 </div>
 <div class="view" id="v02" hidden>
 <div class="cd"><h2>Select material</h2>
@@ -383,7 +403,7 @@ function draw(){if(typeof gfill==='function'&&$('#gs'))gfill();
   let h='<tr><th rowspan="2">S.No.</th><th rowspan="2">GRN No.</th><th rowspan="2">DATE</th><th rowspan="2">Material Specification</th><th rowspan="2">Required size (in mm)</th><th rowspan="2">Size Observed (in mm)</th><th colspan="2">Order Qty.</th><th colspan="2">Received Qty.</th><th rowspan="2">SUPPLIER</th><th rowspan="2">P.O. No.</th><th rowspan="2">SUPPLIER CHALLAN NO.</th><th rowspan="2">APPEARANCE<br>(Ident. Tag)</th><th rowspan="2">HEAT NO. / T.C. No.</th><th rowspan="2">Sign.</th></tr><tr><th>In Nos. (Bags)</th><th>Weight (Kgs)</th><th>In Nos. (Bags)</th><th>Weight (Kgs)</th></tr>';
   const mo=$('#rmo'),ms=[...new Set(R.map(r=>String(r.date||'').slice(0,7)).filter(Boolean))].sort().reverse(),mv=mo.value;mo.innerHTML='<option value="">All months</option>'+ms.map(m=>`<option value="${m}"${m===mv?' selected':''}>${new Date(m+'-01T00:00').toLocaleString('en-IN',{month:'short',year:'numeric'})}</option>`).join('');
   h+=FR.filter(r=>!mo.value||String(r.date||'').startsWith(mo.value)).map((r,i)=>`<tr><td>${r.sn}</td><td>${esc(r.grn||'')}</td><td>${fd(r.date)}</td><td class="l">${esc(dnm(r.part))}${r.gr?' ('+esc(r.gr)+')':''}</td><td>${esc(r.rs)}</td><td>${esc(r.so)}</td><td>${nv(r.on)}</td><td>${nv(r.ow)}</td><td>${nv(r.rn)}</td><td>${nv(r.rw)}</td><td>${esc(r.sup)}</td><td>${esc(r.po)}</td><td>${esc(r.ch)}</td><td class="l">${esc(r.ap||apr(r.part))}</td><td>${esc(r.ht)}</td><td>${esc(r.insp&&r.insp.by||r.by)}</td></tr>`).join('');
-  $('#rt').innerHTML=h;
+  $('#rt').innerHTML=h;$('#pt21').innerHTML=dh('RAW MATERIAL INSPECTION REPORT','F-QA-21')+(mo.value?istrip([['Month',mo.options[mo.selectedIndex].text],['Lots',FR.filter(r=>String(r.date||'').startsWith(mo.value)).length]]):'');
 }
 function pr(id){const e=document.getElementById(id);e.querySelectorAll('details').forEach(x=>x.open=true);e.classList.add('tp');document.body.classList.add('pr');window.print();setTimeout(()=>{document.body.classList.remove('pr');e.classList.remove('tp')},500)}
 let Q=[];try{Q=JSON.parse(localStorage.getItem('kjs_q02')||'[]')}catch(e){}
@@ -560,6 +580,9 @@ function r21c(){$('#repcd').hidden=true;document.body.classList.remove('ovo')}
 function delr(){const b=$('#rdel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';setTimeout(()=>{if(b.textContent!=='Delete')b.textContent='Delete'},4000);return}unlot(RID);Q=Q.filter(q=>q.id!==RID);saveQ();draw2();history.state&&history.state.rep?history.back():cr()}
 function vq(id){const q=Q.find(x=>x.id===id);if(!q)return;$('#rbody').innerHTML=repq(q);RID=id;$('#rdel').textContent='Delete';apbar(q);$('#r02').hidden=false;$('#r02').scrollTop=0;document.body.classList.add('ovo');if(!(history.state&&history.state.rep))history.pushState({rep:1},'');if(q.ph&&Object.values(q.ph).some(p=>!p.u&&p.s))lph(q)}
 async function lph(q){try{const m=await api('photos',{id:q.id});for(const k in m)if(q.ph[k])q.ph[k].u=m[k].u;const v=Q.find(x=>x.id===q.id);if(v&&!$('#r02').hidden&&$('#rbody').innerHTML.includes('Loading photo'))$('#rbody').innerHTML=repq(v)}catch(e){sst('err','Photos could not load: '+e.message)}}
+const LOGO='<div class="lgo"><img src="/konneckt-logo.png" alt="KONNECKT HOSES"></div>';
+function dh(t,f,pg){return `<div class="dh"><div class="dh1">${LOGO}</div><div class="dh2">${t}</div><div class="dh3">Fmt No. :- ${f}<br>Org. Date : 01.04.2019<br>Rev. No. :- 00<br>Eff. Date :- 01.04.2019</div></div>`}
+const istrip=(cells)=>`<div class="ist">${cells.map(([l,v,c])=>`<div class="${c||''}"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
 function repq(q){
   /* Paper format: page 1 portrait = pieces 1-5 + remarks + qty; next pages landscape = pieces 6-40 (35 per row), 8 parameters per page */
   const c=(a,b)=>`<td class="l"><b>${a}</b> ${esc(b)}</td>`,W='style="min-width:0"',u=q.qu||'',F1=5,FC=35,PB=8;
@@ -568,18 +591,19 @@ function repq(q){
   const val=(i,j)=>(q.ob[i+'_'+j]||'')+(q.nv&&q.nv[i+'_'+j]?' '+q.nv[i+'_'+j]:'');
   const cell=(i,j)=>{if(j>=q.n)return '<td></td>';const v=val(i,j);return `<td style="${String(v).length<=6?'white-space:nowrap;':''}font-size:10px;padding-left:1px;padding-right:1px${/^(NO-GO|Not OK|NOT OK)/.test(v)?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
   const sc=(i,j,rs)=>{if(j>=q.n)return `<td rowspan="${rs}"></td>`;let v=val(i,j);const bad=/^(NO-GO|Not OK|NOT OK)/.test(v);v=v.replace(/^NO-GO/,'NG').replace(/^NOT OK|^Not OK/,'NOK').replace(/^All OK$/,'OK');return `<td rowspan="${rs}" style="font-size:8px;padding:1px 0;text-align:center;word-break:break-word${bad?';color:#c62828;font-weight:700':''}">${esc(v)}</td>`};
-  const head=k=>`<div style="font-weight:700;margin-bottom:6px">INCOMING INSPECTION REPORT<span style="float:right;font-weight:400;font-size:11px">Fmt No: F-QA-02 · Rev. No.: 00 · Eff. Date: 01.04.2019</span></div>`;
-  const n1=Math.min(F1,q.n);
-  let h=`<div class="q2p q2p1">${head(1)}<div class="sc"><table ${W} class="q2t"><tr>${c('DATE:',fd(q.date))}${c('PART NAME:',q.part)}</tr><tr>${c('VENDOR NAME:',q.vendor)}${c('OPERATION:',q.op)}</tr><tr>${c('INVOICE / CHALLAN NO.:',q.ch)}${q.part==='SS WIRE 304'?c('MATERIAL GRADE:',q.grade):c('DRG. NO.:',q.drg)}</tr><tr>${c('P.O. No.:',q.po)}${c('LOT NO./INWARD NO.:',q.grn||'')}</tr><tr>${c('SAMPLE SIZE:',q.n+(/WIRE/i.test(q.part)?' SPOOLS':' PCS'))}${c('PAGE NO.:',pn(1))}</tr></table>`;
-  h+=`<table class="q2t" style="margin-top:6px;min-width:560px;table-layout:fixed;width:100%"><colgroup><col style="width:7%"><col style="width:20%"><col style="width:15%"><col style="width:14%">${`<col style="width:${(30/F1).toFixed(2)}%">`.repeat(F1)}<col style="width:14%"></colgroup><tr><th rowspan="2">S.NO.</th><th rowspan="2">PARAMETER</th><th rowspan="2">SPECIFIED DIMENSION</th><th rowspan="2">CHECKING METHOD</th><th colspan="${F1}">OBSERVATION</th><th rowspan="2">REMARKS</th></tr><tr>${Array.from({length:F1},(_,j)=>`<th>${j<q.n?j+1:''}</th>`).join('')}</tr>`;
-  h+=q.rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x[0])}</td><td class="l">${esc(x[1])}</td><td class="l">${esc(x[2])}</td>${Array.from({length:F1},(_,j)=>cell(i,j)).join('')}<td class="l">${esc(q.rm[i])}</td></tr>`).join('')+'</table>';
-  h+=`<table class="q2t" style="margin-top:6px;min-width:560px"><tr><td class="l"><b>QTY. RECEIVED</b> ${q.qr} ${u}</td><td class="l"><b>QTY. ACCEPTED</b> ${q.qa} ${u}</td><td class="l"><b>QTY. FOR REWORK</b> ${q.qw} ${u}</td><td class="l"><b>QTY. REJECTED</b> ${q.qj} ${u}</td><td class="l"><b>QTY. SHORT</b> ${q.qs||0} ${u}</td></tr><tr><td class="l" colspan="5"><b>Conclusion:</b> ${esc(q.cn)}</td></tr><tr><td class="l" colspan="5"><b>REVIEWED BY:</b> ${esc(q.rb)}${q.apr==='Done'?` &nbsp; · &nbsp; <b>APPROVED BY:</b> ${esc(apn(q.apBy))} (${esc(q.apAt||'')})`:''}</td></tr></table></div></div>`;
-  let k=1;
-  for(let g=0;g<cg;g++)for(let b=0;b<pg;b++){k++;const s0=F1+g*FC,rows=q.rows.slice(b*PB,b*PB+PB);
-    h+=`<div class="q2p q2pl" style="break-before:page;margin-top:18px">${head(k)}<div class="sc"><table ${W} class="q2t"><tr>${c('PART NAME:',q.part)}${c('INWARD NO. / LOT NO.:',q.grn||'')}${c('DATE:',fd(q.date))}${c('PAGE NO.:',pn(k))}</tr></table>`;
-    h+=`<table class="q2t" style="margin-top:6px;min-width:900px;table-layout:fixed;width:100%"><colgroup><col style="width:12%"><col style="width:12%">${`<col style="width:${(76/FC).toFixed(3)}%">`.repeat(FC)}</colgroup><tr><th>S.No.</th><th></th>${Array.from({length:FC},(_,j)=>`<th style="font-size:8px;padding:1px 0">${s0+j<q.n?s0+j+1:''}</th>`).join('')}</tr>`;
-    h+=rows.map((x,r)=>{const i=b*PB+r;return `<tr><td class="l" style="font-size:8px"><b>${i+1}.</b> PARAMETER</td><td class="l" style="font-size:8px"><b>${esc(x[0])}</b></td>${Array.from({length:FC},(_,j)=>sc(i,s0+j,3)).join('')}</tr><tr><td class="l" style="font-size:8px">SPECIFIED DIMENSION</td><td class="l" style="font-size:8px">${esc(x[1])}</td></tr><tr><td class="l" style="font-size:8px">CHECKING METHOD</td><td class="l" style="font-size:8px">${esc(x[2])}</td></tr>`}).join('')+'</table>';
-    h+=`<table class="q2t" style="margin-top:6px;min-width:900px"><tr><td class="l"><b>Prepared By:</b> ${esc(fe.by||'')}</td><td class="l"><b>Approved By:</b> ${esc(q.apr==='Done'?apn(q.apBy):'')}</td></tr></table><p style="font-size:9px;margin:4px 0 0">GO = OK, NG = NO-GO (value shown when measured), NOK = NOT OK</p></div></div>`}
+  const head=k=>dh('INCOMING INSPECTION REPORT','F-QA-02','01 OF 01');
+  /* One A4 landscape sheet: all pieces (up to 40) in one row per parameter */
+  const N=Math.max(q.n,5),wd=/WIRE/i.test(q.part);
+  const oc=(i,j)=>{let v=val(i,j);const bad=/^(NO-GO|Not OK|NOT OK)/.test(v);v=v.replace(/^NO-GO/,'NG').replace(/^NOT OK|^Not OK/,'NOK').replace(/^All OK$/,'OK');if(v.length>3&&!/^NG|^NOK|^[\d.]+$/.test(v))v=v.split(/[\s&]+/).filter(Boolean).map(w=>w[0].toUpperCase()).join('');return `<td class="oc${bad?' bd':''}">${esc(v)}</td>`};
+  const ngT=q.rows.reduce((t,x,i)=>{let c=0;for(let j=0;j<q.n;j++)if(/^(NO-GO|Not OK|NOT OK)/.test(q.ob[i+'_'+j]||'')||(x[0]==='Appearance'&&q.ob[i+'_'+j]&&q.ob[i+'_'+j]!=='All OK'))c++;return t+c},0),rj=q.st==='Rejected';
+  let h=`<div class="q2p q2one pmf">${head(1)}`;
+  h+=istrip([['Part Name',esc(q.part)],['Vendor',esc(q.vendor)],['GRN No.',esc(q.grn||'')],['Date',fd(q.date)],['Sample Size',q.n+(wd?' Spools':' Pcs')],['Result',esc(String(q.st||'')),rj?'bad':'']]);
+  h+=istrip([['Invoice / Challan',esc(q.ch)],['P.O. No.',esc(q.po)],[wd?'Material Grade':'Drg. No.',esc(wd?q.grade:q.drg)],['Operation',esc(q.op)],['Checked By',esc(fe.by||'')],['NO-GO / Not OK',ngT,ngT?'bad':'']]);
+  h+=`<div class="sc"><table ${W} class="q2t obt" style="min-width:900px;table-layout:fixed;width:100%"><colgroup><col style="width:3%"><col style="width:8.6%"><col style="width:8.4%"><col style="width:7.5%">${`<col style="width:${(61.5/N).toFixed(3)}%">`.repeat(N)}<col style="width:11%"></colgroup><tr><th rowspan="2">SL.<br>No.</th><th rowspan="2">Parameter</th><th rowspan="2">Specification</th><th rowspan="2">Checking Method</th><th colspan="${N}">Observations (${wd?'Spool':'Piece'} No.)</th><th rowspan="2">Remarks</th></tr><tr>${Array.from({length:N},(_,j)=>`<th class="on">${j<q.n?j+1:''}</th>`).join('')}</tr>`;
+  h+=q.rows.map((x,i)=>{const bad=/NO-GO|Not OK|NOT OK/i.test(q.rm[i]||'')||(x[0]==='Appearance'&&!/^All OK$/i.test(q.rm[i]||'All OK'));return `<tr class="${bad?'nr':''}"><td class="sn">${i+1}</td><td class="l">${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td>${Array.from({length:N},(_,j)=>j<q.n?oc(i,j):'<td></td>').join('')}<td class="rmk"><span class="pill${bad?' ng':''}">${bad?'Not OK':'OK'}</span><small>${esc(q.rm[i])}</small></td></tr>`}).join('')+'</table></div>';
+  h+=`<div class="rmb"><b>Remarks:</b><div>Qty. Received ${q.qr} ${u} · Accepted <b>${q.qa}</b> · Rework ${q.qw} · Rejected ${q.qj} · Short ${q.qs||0} ${u}<br>Conclusion: ${esc(q.cn)}</div></div>`;
+  h+=`<div class="sgb"><div><i></i>Prepared By : ${esc(fe.by||'')}</div><div><i></i>Reviewed By : ${esc(q.rb||'')}</div><div><i>${q.apr==='Done'?'Approved in app on '+esc(q.apAt||''):''}</i>Approved By : ${q.apr==='Done'?esc(apn(q.apBy)):''}</div></div>`;
+  h+=`<div class="pgn"><span>GO = OK · NG = NO-GO (value shown when measured) · NOK = NOT OK · BS = Black Spot, TD = Thread Damage, HBP = Hole Block Pcs, R = Rusty, B = Bend</span><span>Page 1 of 1</span></div></div>`;
   const pks=q.ph?Object.keys(q.ph).filter(i=>i!=='S'):[];
   if(pks.length)h+=`<div style="break-before:page;margin-top:14px"><b style="font-size:12px">LIVE PHOTOS · ${esc(q.part)} · ${esc(q.grn||'')} · ${fd(q.date)}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${pks.map(i=>`<figure style="margin:0;width:170px">${q.ph[i].u?`<img src="${q.ph[i].u}" style="width:100%;border-radius:4px">`:`<div style="height:120px;display:grid;place-items:center;background:#eee;color:#666;border-radius:4px;font-size:11px">${q.ph[i].s===0?'Photo not uploaded':'Loading photo…'}</div>`}<figcaption style="font-size:10px">${i==='S'?'<b>Setup photo</b>':`${+i.split('_')[0]+1}. ${esc((q.rows[i.split('_')[0]]||[''])[0])}${i.includes('_')?' · Piece '+(+i.split('_')[1]+1):''}`} · ${esc(q.ph[i].t)}</figcaption></figure>`).join('')}</div></div>`;
   return h;
