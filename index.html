@@ -182,6 +182,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
  body.pr main{padding:0!important}body.pr main,body.pr .view,body.pr #r02,body.pr #rbody,body.pr .q2one,body.pr .q2one .sc{max-width:none!important;width:100%!important;margin-left:0!important;margin-right:0!important}
  body.pr #repcd .sc{overflow:visible}body.pr #rt{width:100%;font-size:9px}body.pr #rt th{font-size:8.5px;padding:3px 2px}body.pr #rt td{padding:3px 2px;border-color:#bbb}}
 .gfx{display:flex;gap:6px;margin:4px 0 6px}.gfx input{margin:0;min-height:32px;padding:4px 8px;font-size:13px;border-width:1px;border-radius:8px}.gfx input[type=search]{flex:1;min-width:0}.gfx input[type=date]{width:132px;flex:none}.gfx button{width:32px;min-height:32px;margin:0;padding:0;font-size:13px;border:1px solid var(--bd);background:var(--cd);color:var(--mu);border-radius:8px;flex:none}
+.sfx{display:block;padding:10px 2px;font-size:15px}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div><div class="sub me" id="me"></div></header>
 <div id="lg" class="lg" hidden><div class="lgc"><div class="lgh"><b>KJS Incoming Inspection</b><span>Konneckt · Quality Control</span></div><div class="lgb"><h2>Sign in</h2><p class="mu">Select your name and enter your PIN.</p><label class="f">Name<select id="lgn"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option><option value="Rishab">Rishab (Admin)</option></select></label><label class="f">PIN<input id="lgp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')lgo()"></label><p id="lge" class="lge"></p><button class="p" id="lgb" onclick="lgo()">Sign in →</button></div></div></div>
@@ -238,7 +239,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 <label class="f">Material Grade<input id="q_g"></label>
 <div class="g"><label class="f">Operation<input id="q_o"></label><label class="f" id="q_drl">Drg. No.<input id="q_dr"></label></div>
 <div class="sec">Observations</div>
-<label class="f">Sample Size<select id="q_s" onchange="rp()"><option value="5">5 Pieces</option><option value="10">10 Pieces</option><option value="32">32 Pieces</option><option value="40">40 Pieces</option></select></label>
+<label class="f">Sample Size<select id="q_s" onchange="rp()"><option value="5">5 Pieces</option><option value="10">10 Pieces</option><option value="32">32 Pieces</option><option value="40">40 Pieces</option></select><b id="q_sf" class="sfx" hidden></b></label>
 <div id="su" class="su"></div>
 <div id="prm"></div>
 <div id="rsl">
@@ -523,6 +524,7 @@ function ld(){
   const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||5),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
   $('#q_s').innerHTML=(wi?[3,6,12]:[5,10,32,40]).map(v=>`<option value="${v}">${v} ${wi?'Spools':'Pieces'}</option>`).join('');
   for(const k in set)$('#'+k).value=set[k];
+  {const fx=/^(brass insert|brass nut|nylon nut|ss cap)/i.test(p);$('#q_s').hidden=fx;$('#q_sf').hidden=!fx;$('#q_sf').textContent=$('#q_s').value+' Pieces'}
   $('#q_g').readOnly=!!GRD[p];
   $('#q_drl').style.display=wi?'none':'';$('#q_dr').readOnly=!!DRG[p];
   document.querySelectorAll('.qu').forEach(e=>e.textContent=u);
