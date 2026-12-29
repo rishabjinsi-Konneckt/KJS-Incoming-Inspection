@@ -466,7 +466,7 @@ async function mtcf(f){if(!f||!cl)return;let im;try{im=await ldi(f)}catch(x){ret
  const part=cl.part;SU={busy:true,img:u,t,n:ns()};delete ph.S;sudraw();let r;
  try{r=await api('mtcCheck',{image:u,vendor:$('#q_v').value})}catch(x){r={ai:false,note:String(x.message||x)}}if(!cl||cl.part!==part)return;
  const rd=r.read||{},info=[rd.supplier&&'Vendor: '+rd.supplier,rd.customer&&'Customer: '+rd.customer,rd.product].filter(Boolean).join(' · ');
- if(r.ai&&!r.ok){SU={ok:false,img:u,t,n:ns(),msg:'✕ '+r.note+' Retake the MTC photo.'};return sudraw()}
+ if(r.ai&&!r.ok){SU={ok:false,img:u,t,n:ns(),msg:'✕ '+r.note};return sudraw()}
  SU={ok:true,man:1,img:u,t,n:ns(),msg:r.ai?'✓ AI OK · '+info:'MTC photo saved · AI not checked. Senior to verify the MTC from the photo.'};ph.S={u,t:t+' · MTC · '+(r.ai?'AI OK: '+info:'AI not checked')};sudraw()}
 $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!cl)return;
  if(Date.now()-f.lastModified>3*60*1000)return alert('Old photo not allowed. Take a live photo with the camera.');

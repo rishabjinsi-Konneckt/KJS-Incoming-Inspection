@@ -686,12 +686,10 @@ async function pieceCheck_(req) {
 
 /* SS Wire MTC photo check (Rishab 2026-12-29): must be a wire test certificate, grade 304 family, diameter 0.15 mm.
  * {ai:true, ok, note, read} when the AI answered; {ai:false, note} when it could not run (site then continues). */
-// Vendor name match by key words (BANSAL WIRE vs BANSAL WIRE INDUSTRIES PVT LTD); generic words ignored.
+// Vendor match (Rishab 2026-12-29): first word of the GRN vendor = first word of the MTC supplier (BANSAL = BANSAL, KEI = KEI).
 function vmatch_(a, b) {
-  const G = /^(INDUSTRIES|INDUSTRY|LIMITED|LTD|PVT|PRIVATE|WIRE|WIRES|STEEL|STEELS|INDIA|AND|CO|COMPANY|CORP|CORPORATION|ENTERPRISES|THE|OF|STAINLESS|SS|M\/S|MS)$/;
-  const w = x => String(x).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(t => t.length > 1 && !G.test(t));
-  const B = w(b).join(' ');
-  return w(a).some(t => B.includes(t));
+  const f = x => (String(x).toUpperCase().replace(/^M\/S\.?\s*/, '').match(/[A-Z0-9]+/) || [''])[0];
+  return !!f(a) && f(a) === f(b);
 }
 async function mtcCheck_(req) {
   const img = String(req.image || ''), m = img.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
@@ -709,11 +707,11 @@ async function mtcCheck_(req) {
   try { r = await gemini_(prompt, [{ mime: m[1], data: m[2] }], schema, 15000); }
   catch (e) { return { ai: false, note: 'AI not available: ' + String(e.message || e).slice(0, 120) }; }
   const why = [];
-  if (!r.is_certificate) why.push('This does not look like an MTC');
-  else if (vendor && !vmatch_(vendor, str_(r.supplier)) && !r.supplier_matches) why.push('MTC is of ' + (str_(r.supplier) || 'another company') + ', but this GRN is from ' + vendor);
-  else if (!/wire/i.test(str_(r.description))) why.push('Description on MTC is "' + (str_(r.description) || 'not found') + '", needed stainless steel wire');
+  if (!r.is_certificate) why.push('Not an MTC. Take the MTC photo again');
+  else if (vendor && !vmatch_(vendor, str_(r.supplier))) why.push('Wrong MTC. Share the correct MTC');
+  else if (!/wire/i.test(str_(r.description))) why.push('Wrong MTC. Share the correct MTC');
   const read = { supplier: str_(r.supplier), customer: str_(r.customer), product: str_(r.description) };
-  return { ai: true, ok: !why.length, note: why.length ? why.join('. ') + '.' : 'OK', read: read };
+  return { ai: true, ok: !why.length, note: why.length ? why[0] + '.' : 'OK', read: read };
 }
 
 /* ================= request handling ================= */
