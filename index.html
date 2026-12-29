@@ -441,9 +441,10 @@ const SUG=p=>/brass nut|nylon nut/i.test(p)?{n:4,d:'4 nut gauges'}:/insert/i.tes
 const sutools=()=>[...new Set(['Digital Vernier Caliper'].concat(P[cl.part].map(x=>x[2]).filter(m=>m&&!/visual|certificate|\//i.test(m)&&!/gauge/i.test(m)||/vernier/i.test(m)&&!/\//.test(m))))];
 function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerHTML='';if(cl)$('#prm').hidden=$('#rsl').hidden=false;return}
  if(MTCP(cl.part)){const ok=SU&&SU.ok;$('#prm').hidden=$('#rsl').hidden=!ok;
-  e.innerHTML=`<div class="suh"><b>📄 MTC photo</b><span class="pill ${ok?'ok':''}">${ok?'Photo saved':'Pending'}</span></div>`+(ok?'':'<p class="mu">Take a clear photo of the Material Test Certificate (MTC) of this lot, or pick the MTC image received from the supplier. Observations open after the photo.</p>')
-  +(SU&&SU.img?`<div class="sur ok"><img src="${SU.img}" alt="MTC photo"><div>${esc(SU.msg)}</div></div>`:'')
-  +`<div class="sub2"><button type="button" class="${ok?'lnk':'p'}" onclick="sucam()">${ok?'Retake MTC photo':'📷 Take MTC photo'}</button><button type="button" class="${ok?'lnk':''}" onclick="$('#cam3').value='';$('#cam3').click()">🖼 Choose MTC image</button></div>`;return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=$('#rsl').hidden=!ok;
+  const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:ok?['Photo saved','ok']:['Retake','bad'];
+  e.innerHTML=`<div class="suh"><b>📄 MTC photo</b><span class="pill ${st[1]}">${st[0]}</span></div>`+(ok?'':'<p class="mu">Take a clear photo of the Material Test Certificate (MTC) of this lot, or pick the MTC image received from the supplier. Observations open after the photo.</p>')
+  +(SU&&SU.img?`<div class="sur ${st[1]}"><img src="${SU.img}" alt="MTC photo"><div>${SU.busy?'<span class="spin"></span> AI is reading the MTC…':esc(SU.msg)}</div></div>`:'')
+  +(SU&&SU.busy?'':`<div class="sub2"><button type="button" class="${ok?'lnk':'p'}" onclick="sucam()">${ok?'Retake MTC photo':'📷 Take MTC photo'}</button><button type="button" class="${ok?'lnk':''}" onclick="$('#cam3').value='';$('#cam3').click()">🖼 Choose MTC image</button></div>`);return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=$('#rsl').hidden=!ok;
  const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:SU.ok?[SU.man||SU.skip?'Photo saved':'Passed','ok']:[SU.err?'Not checked':'Retake','bad'];
  const it=[coil?'Wire coil':n+' × '+cl.part].concat(sutools(),g?[g.n+' gauges']:[]);
  e.innerHTML=`<div class="suh"><b>📷 Setup photo</b><span class="pill ${st[1]}">${st[0]}</span></div>`
@@ -456,7 +457,11 @@ function shrink(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.height)),c
 // SS Wire: MTC photo (camera or an image received from the supplier). No AI check; approver views it.
 async function mtcf(f){if(!f||!cl)return;let im;try{im=await ldi(f)}catch(x){return alert('Could not read the image. Try again.')}
  const t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}),u=shrink(im,1400).toDataURL('image/jpeg',.6);
- SU={ok:true,man:1,img:u,t,n:ns(),msg:'MTC photo saved · '+t};ph.S={u,t:t+' · MTC'};sudraw()}
+ const part=cl.part;SU={busy:true,img:u,t,n:ns()};delete ph.S;sudraw();let r;
+ try{r=await api('mtcCheck',{image:u})}catch(x){r={ai:false,note:String(x.message||x)}}if(!cl||cl.part!==part)return;
+ const rd=r.read||{},info=[rd.supplier,rd.grade&&'Grade '+rd.grade,rd.diameter&&'Ø'+rd.diameter+' mm',rd.cert&&'Cert '+rd.cert,rd.po&&'PO '+rd.po,rd.lot&&'Lot '+rd.lot,rd.qty].filter(Boolean).join(' · ');
+ if(r.ai&&!r.ok){SU={ok:false,img:u,t,n:ns(),msg:'✕ '+r.note+' Retake the MTC photo.'};return sudraw()}
+ SU={ok:true,man:1,img:u,t,n:ns(),msg:r.ai?'✓ AI OK · '+info:'MTC photo saved · AI not checked. Senior to verify the MTC from the photo.'};ph.S={u,t:t+' · MTC · '+(r.ai?'AI OK: '+info:'AI not checked')};sudraw()}
 $('#cam3').addEventListener('change',e=>mtcf(e.target.files[0]));
 $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!cl)return;if(MTCP(cl.part))return mtcf(f);
  if(Date.now()-f.lastModified>3*60*1000)return alert('Old photo not allowed. Take a live photo with the camera.');
