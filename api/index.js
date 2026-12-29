@@ -651,6 +651,7 @@ async function setupCheck_(req) {
  * Returns {ai:true, ok, note} when the AI answered, {ai:false, note} when the AI could not be reached (site then continues). */
 const PGAUGE = [
   { part: /nylon nut/i, map: [[/wing/i, 1], [/length/i, 0], [/thread/i, 3], [/back bore/i, 2]] },
+  { part: /insert/i, any: true, map: [[/length/i, 1], [/disc/i, 4]] },   // Rishab 2026-12-29: only Length + Disc Thickness need the exact gauge; other params any gauge / Vernier
   { part: /brass nut/i, map: [[/across|flat/i, 0], [/thick/i, 2], [/back bore/i, 3], [/thread/i, 1]] },
 ];
 async function pieceCheck_(req) {
@@ -660,9 +661,9 @@ async function pieceCheck_(req) {
   const pg = PGAUGE.find(x => x.part.test(part)), gs = gset_(part);
   if (!pg || !gs) return { ai: false, note: 'No AI check for this part' };
   const gi = (pg.map.find(x => x[0].test(param)) || [])[1];
-  if (gi == null) return { ai: false, note: 'No gauge set for ' + param };
+  if (gi == null && !pg.any) return { ai: false, note: 'No gauge set for ' + param };
   if (!process.env.GEMINI_API_KEY) return { ai: false, note: 'AI not set up' };
-  const gauge = gs.list[gi];
+  const gauge = gi == null ? 'ANY gauge from the set, or a Vernier caliper / micrometer (any measuring tool is fine)' : gs.list[gi];
   const schema = { type: 'OBJECT', properties: { part_visible: { type: 'BOOLEAN' }, gauge_visible: { type: 'BOOLEAN' }, right_gauge: { type: 'BOOLEAN' },
     gauge_seen: { type: 'STRING' }, note: { type: 'STRING' } }, required: ['part_visible', 'gauge_visible', 'right_gauge', 'gauge_seen', 'note'] };
   const refs = gs.imgs.concat(gs.pimgs.slice(0, 1));
@@ -670,8 +671,8 @@ async function pieceCheck_(req) {
     (gs.pimgs.length ? 'Image ' + refs.length + ' is a REFERENCE photo of the part (' + part + '). ' : '') +
     'The LAST image is a LIVE photo taken by an inspector while checking ONE piece for the parameter "' + param + '".\n' +
     'The gauge for this parameter is: ' + gauge + '.\n' +
-    'Check the LIVE photo: part_visible = a ' + part + ' piece is visible (brass nuts are hexagon nuts, often nickel plated so they look silver; nylon nuts are light grey plastic wing nuts). ' +
-    'gauge_visible = any gauge is visible. right_gauge = the gauge visible is this one (' + gauge + '), compared by shape, size, knurling and label with the reference photos; a different gauge of the set is false. ' +
+    'Check the LIVE photo: part_visible = a ' + part + ' piece is visible (brass nuts are hexagon nuts, often nickel plated so they look silver; nylon nuts are light grey plastic wing nuts; brass inserts are small brass tubes with a disc/collar at one end). ' +
+    'gauge_visible = any gauge is visible. right_gauge = the gauge visible is this one (' + gauge + '), compared by shape, size, knurling and label with the reference photos; ' + (gi == null ? 'any gauge or measuring tool is true. ' : 'a different gauge of the set is false. ') +
     'Ignore the photo date/time strip at the bottom. gauge_seen: which gauge you see, in a few words. note: one short sentence in simple English for the inspector, or "OK".';
   let r;
   try { r = await gemini_(prompt, refs.concat([{ mime: m[1], data: m[2] }]), schema, 16000); }
@@ -679,7 +680,7 @@ async function pieceCheck_(req) {
   const ok = !!(r.part_visible && r.right_gauge);
   const why = [];
   if (!r.part_visible) why.push(part + ' not visible');
-  if (!r.right_gauge) why.push(r.gauge_visible ? 'Wrong gauge (seen: ' + str_(r.gauge_seen) + '). Use: ' + gauge : 'Gauge not visible. Use: ' + gauge);
+  if (!r.right_gauge) why.push(gi == null ? 'No gauge or measuring tool visible' : r.gauge_visible ? 'Wrong gauge (seen: ' + str_(r.gauge_seen) + '). Use: ' + gauge : 'Gauge not visible. Use: ' + gauge);
   return { ai: true, ok: ok, note: ok ? 'OK' : why.join('. ') + '.', seen: str_(r.gauge_seen) };
 }
 

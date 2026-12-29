@@ -503,7 +503,7 @@ $('#cam').addEventListener('change',async e=>{const f=e.target.files[0],k=phi;if
  const t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const fs=Math.max(14,Math.round(c.width/34));x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-fs*2.6,c.width,fs*2.6);x.fillStyle='#fff';x.font=`600 ${fs}px sans-serif`;
  x.fillText(t,fs*.5,c.height-fs*1.5);x.fillText(`${cl.part} · ${P[cl.part][k.split('_')[0]][0]} · Piece ${+k.split('_')[1]+1}`,fs*.5,c.height-fs*.4);
- ph[k]={u:c.toDataURL('image/jpeg',SHF()?.5:.55),t};if(SHF()){const i=+k.split('_')[0];phu(i);swr(k);if(/nut/i.test(cl.part))pck(k,i)}else rp()});
+ ph[k]={u:c.toDataURL('image/jpeg',SHF()?.5:.55),t};if(SHF()){const i=+k.split('_')[0];phu(i);swr(k);if(/nut|insert/i.test(cl.part))pck(k,i)}else rp()});
 // AI check of a shuffle photo (Brass Nut / Nylon Nut): nut + right gauge. Fail = retake; AI not reachable = continue unchecked.
 let AIDN=0;// AI unreachable: skip the AI check for 5 minutes so the inspector does not wait on every photo
 function pck(k,i){const x=ph[k],u=x.u;if(Date.now()-AIDN<3e5){x.ck='na';x.cn='AI not available';phu(i);return}x.ck='busy';phu(i);api('pieceCheck',{image:u,part:cl.part,param:P[cl.part][i][0]}).then(r=>{if(!ph[k]||ph[k].u!==u)return;ph[k].ck=r.ai?(r.ok?'ok':'fail'):'na';if(!r.ai)AIDN=Date.now();ph[k].cn=r.note||'';phu(i);if(ph[k].ck==='fail')alert(`Photo of ${pcw()} ${+k.split('_')[1]+1} not accepted: ${r.note} Retake the photo.`)}).catch(e=>{if(!ph[k]||ph[k].u!==u)return;ph[k].ck='na';ph[k].cn='AI not available';AIDN=Date.now();phu(i)})}
