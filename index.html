@@ -312,8 +312,11 @@ const gfree=()=>GRNS.slice().reverse().filter(x=>!R.some(r=>r.grn===x.g&&r.part=
 function gfill(){const s=$('#gs'),fq=($('#gq')||{}).value||'',fdt=($('#gd')||{}).value||'',F=x=>(!fdt||String(x.d||'').slice(0,10)===fdt)&&(!fq.trim()||fq.toLowerCase().split(/\s+/).filter(Boolean).every(w=>[x.g,x.p,dnm(x.p),x.v,fd(x.d)].join(' ').toLowerCase().includes(w))),A=gfree(),L=A.filter(F).slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||String(b.g).localeCompare(String(a.g))),v=s.value;s.innerHTML=`<option value="">${L.length?'Select GRN ('+L.length+(L.length<A.length?' of '+A.length:'')+' pending)':(A.length?'No GRN matches the filter':'No GRN pending')}</option>`+L.map(x=>`<option value="${esc(x.g+'|'+x.p)}">${x.d?fd(x.d)+' · ':''}${esc(x.g)} · ${esc(dnm(x.p))}${GOF[x.p]?' '+GOF[x.p][1]:''} · ${(+x.q).toLocaleString('en-IN')} ${x.u} · ${esc(x.v)}</option>`).join('');s.value=L.some(x=>x.g+'|'+x.p===v)?v:'';gpick();$('#gnote').innerHTML=(GRN_AT?'GRN list from Childpart sheet · updated '+esc(GRN_AT):'Loading GRN list from Childpart sheet…')+' · <a href="#" onclick="load(1);return false">Refresh</a>'}
 const gcur=()=>GRNS.find(x=>x.g+'|'+x.p===$('#gs').value);
 function gpick(){const x=gcur();$('#gex').hidden=!x;meDraw();if(x){$('#ghtl').style.display=x.p===W?'':'none';$('#ght').value=''}}
+// Heat No. / T.C. No. must be unique across lots (Rishab 2026-12-29)
+const htn=v=>String(v||'').toUpperCase().replace(/\s+/g,''),htdup=(v,skip)=>{const k=htn(v);return k?R.find(r=>r.id!==skip&&htn(r.ht)===k):null};
 function gsave(){const x=gcur();if(!x)return alert('Please select GRN');if(!$('#gcb').value)return alert('Please select Prepared By');
  if(R.some(r=>r.grn===x.g&&r.part===x.p))return alert(x.g+' is already saved');
+ if(x.p===W){const d=htdup($('#ght').value);if(d)return alert(`Double entry found: Heat No. / T.C. No. ${$('#ght').value.trim()} is already used in ${d.grn||'S.No '+d.sn}. Write the correct number.`)}
  const kg=x.u==='KG',e={id:Date.now(),sn:Math.max(28,...R.map(r=>r.sn||0))+1,grn:x.g,date:x.d,part:x.p,gr:GRD[x.p]||'',rs:RSZ[x.p]||'',so:'',on:kg?0:x.oq,ow:kg?x.oq:0,rn:kg?0:x.q,rw:kg?x.q:0,sup:x.v,po:x.po,ch:x.i,ap:'',ht:x.p===W?$('#ght').value.trim():'',by:$('#gcb').value,st:'Pending'};
  R.push(e);save();$('#gs').value='';$('#gcb').value='';draw();done(x.g+' saved · opening inspection');insp(e.id)}
 let dnT;function done(t){const d=$('#dn');$('#dnt').textContent=t||'';d.hidden=false;clearTimeout(dnT);dnT=setTimeout(()=>d.hidden=true,1000)}
@@ -372,6 +375,7 @@ function add(){
   if(!r[0]&&!r[1])return alert('Enter Received Qty (Nos or Weight)');
   const grn=normG($('#grn').value);if(!grn)return alert('Please enter GRN No.');$('#grn').value=grn;
   {const d=R.find(x=>x.id!==ed&&x.grn===grn&&x.part===cp());if(d)return alert(grn+' · '+dnm(cp())+' is already saved as S.No '+d.sn+'. Use Edit to change it.')}
+  {const d=htdup($('#ht').value,ed);if(d)return alert(`Double entry found: Heat No. / T.C. No. ${$('#ht').value.trim()} is already used in ${d.grn||'S.No '+d.sn}. Write the correct number.`)}
   if(GRP[$('#part').value]&&!$('#rss').value)return alert('Please select Required Size');
   if(SUP[cp()]&&!$('#sups').value)return alert('Please select Supplier');
   if(!$('#ap').value&&!$('#grn').value.trim())return alert('Please select Appearance');
