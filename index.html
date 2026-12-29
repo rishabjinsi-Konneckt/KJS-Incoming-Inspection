@@ -449,23 +449,23 @@ function sudraw(){const e=$('#su');if(!e)return;if(!cl||!SUON(cl.part)){e.innerH
  if(MTCP(cl.part)){const ok=SU&&SU.ok;$('#prm').hidden=$('#rsl').hidden=!ok;
   const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:ok?['Photo saved','ok']:['Retake','bad'];
   e.innerHTML=`<div class="suh"><b>📄 MTC photo</b><span class="pill ${st[1]}">${st[0]}</span></div>`+(ok?'':'<p class="mu">Take a clear live photo of the Material Test Certificate (MTC) of this lot. Observations open after the photo.</p>')
-  +(SU&&SU.img?`<div class="sur ${st[1]}"><img src="${SU.img}" alt="MTC photo"><div>${SU.busy?'<span class="spin"></span> AI is reading the MTC…':esc(SU.msg)}</div></div>`:'')
+  +(SU&&SU.img?`<div class="sur ${st[1]}"><img src="${SU.img}" alt="MTC photo"><div>${SU.busy?'<span class="spin"></span> Checking image, please wait…':esc(SU.msg)}</div></div>`:'')
   +(SU&&SU.busy?'':`<div class="sub2"><button type="button" class="${ok?'lnk':'p'}" onclick="sucam()">${ok?'Retake MTC photo':'📷 Take MTC photo'}</button></div>`);return}const n=ns(),coil=cl.part===W,ok=SU&&SU.ok,g=SUG(cl.part);$('#prm').hidden=$('#rsl').hidden=!ok;
  const st=!SU?['Pending','']:SU.busy?['Checking…','wait']:SU.ok?[SU.man||SU.skip?'Photo saved':'Passed','ok']:[SU.err?'Not checked':'Retake','bad'];
  const it=[coil?'Wire coil':n+' × '+cl.part].concat(sutools(),g?[g.n+' gauges']:[]);
  e.innerHTML=`<div class="suh"><b>📷 Setup photo</b><span class="pill ${st[1]}">${st[0]}</span></div>`
   +(ok?'':`<div class="suc">${it.map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="mu">Place these on the table and take a live photo.</p>`)
-  +(SU?`<div class="sur ${st[1]}">${SU.img?`<img src="${SU.img}" alt="Setup photo">`:''}<div>${SU.busy?'<span class="spin"></span> Checking photo…':esc(SU.msg)}${SU.det?`<details><summary>Details</summary>${esc(SU.det)}</details>`:''}</div></div>`:'')
+  +(SU?`<div class="sur ${st[1]}">${SU.img?`<img src="${SU.img}" alt="Setup photo">`:''}<div>${SU.busy?'<span class="spin"></span> Checking image, please wait…':esc(SU.msg)}${SU.det?`<details><summary>Details</summary>${esc(SU.det)}</details>`:''}</div></div>`:'')
   +(SU&&SU.busy?'':`<div class="sub2"><button type="button" class="${ok?'lnk':'p'}" onclick="sucam()">${SU?'Retake photo':'Take setup photo'}</button>${SU&&SU.err?`<button type="button" onclick="suskip()">Continue without AI check</button>`:''}</div>`)}
 function sucam(){const c=$('#cam2');c.value='';c.click()}
 function suskip(){if(!SU||!SU.err)return;SU.ok=true;SU.skip=1;SU.det=null;SU.msg='Photo saved without AI check. Senior to verify from the photo.';ph.S={u:SU.img,t:SU.t+' · AI check not done'};SU.err=null;sudraw()}
 function shrink(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
 // SS Wire: MTC photo (camera or an image received from the supplier). No AI check; approver views it.
 async function mtcf(f){if(!f||!cl)return;let im;try{im=await ldi(f)}catch(x){return alert('Could not read the image. Try again.')}
- const t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}),u=shrink(im,1400).toDataURL('image/jpeg',.6);
+ const t=new Date().toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}),u=shrink(im,1100).toDataURL('image/jpeg',.6);
  const part=cl.part;SU={busy:true,img:u,t,n:ns()};delete ph.S;sudraw();let r;
  try{r=await api('mtcCheck',{image:u})}catch(x){r={ai:false,note:String(x.message||x)}}if(!cl||cl.part!==part)return;
- const rd=r.read||{},info=[rd.supplier,rd.grade&&'Grade '+rd.grade,rd.diameter&&'Ø'+rd.diameter+' mm',rd.cert&&'Cert '+rd.cert,rd.po&&'PO '+rd.po,rd.lot&&'Lot '+rd.lot,rd.qty].filter(Boolean).join(' · ');
+ const rd=r.read||{},info=[rd.supplier&&'Vendor: '+rd.supplier,rd.customer&&'Customer: '+rd.customer,rd.product].filter(Boolean).join(' · ');
  if(r.ai&&!r.ok){SU={ok:false,img:u,t,n:ns(),msg:'✕ '+r.note+' Retake the MTC photo.'};return sudraw()}
  SU={ok:true,man:1,img:u,t,n:ns(),msg:r.ai?'✓ AI OK · '+info:'MTC photo saved · AI not checked. Senior to verify the MTC from the photo.'};ph.S={u,t:t+' · MTC · '+(r.ai?'AI OK: '+info:'AI not checked')};sudraw()}
 $('#cam2').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!cl)return;
@@ -498,14 +498,14 @@ function phu(i){const e=document.querySelector(`[data-ph="${i}"]`);if(e)e.innerH
 let TT={};
 function seqok(k,t){if(!SHF()||!isPT(t)||ob[k])return true;const [i,j]=k.split('_').map(Number);
  if(j>0&&!ob[i+'_'+(j-1)]){alert(`Check ${pcw()}s in order: mark ${pcw()} ${j} first`);return false}
- const m=(rnd[i]||[]).find(x=>x<j&&ob[i+'_'+x]&&(!ph[i+'_'+x]||ph[i+'_'+x].ck==='busy'||ph[i+'_'+x].ck==='fail'));if(m!=null){const z=ph[i+'_'+m];if(z&&z.ck==='busy'){alert(`Wait: AI is checking the photo of ${pcw()} ${m+1}`);return false}alert(z?`Retake the photo of ${pcw()} ${m+1}: ${z.cn||'not accepted'}`:`Take the live photo of ${pcw()} ${m+1} first`);cam(i+'_'+m);return false}return true}
+ const m=(rnd[i]||[]).find(x=>x<j&&ob[i+'_'+x]&&(!ph[i+'_'+x]||ph[i+'_'+x].ck==='busy'||ph[i+'_'+x].ck==='fail'));if(m!=null){const z=ph[i+'_'+m];if(z&&z.ck==='busy'){alert(`Checking image of ${pcw()} ${m+1}, please wait`);return false}alert(z?`Retake the photo of ${pcw()} ${m+1}: ${z.cn||'not accepted'}`:`Take the live photo of ${pcw()} ${m+1} first`);cam(i+'_'+m);return false}return true}
 function swset(k,go){const c=document.querySelector(`[data-s="${k}"]`);if(!c)return;if(rblock(k))return;if(!seqok(k,c.dataset.t))return;if(!ob[k])TT[k]=Date.now();const [g,n]=SWL(c.dataset.t);const i=+k.split('_')[0],b=ngn(i);ob[k]=go?g:n;EDV.delete(k);if(go)delete NV[k];if(c.dataset.t==='lot')for(let j=1;j<ns();j++)ob[i+'_'+j]=ob[k];if(b!==ngn(i))for(let j=0;j<ns();j++)swr(i+'_'+j);else swr(k);nwu(i);arm(i);if((ngn(i)||c.dataset.t==='apr'||c.dataset.t==='lot')&&!go){const e=document.querySelector(`[data-nv="${k}"]`);if(e)setTimeout(()=>e.focus(),50)}if(phOn(c.dataset.t)){phu(i);if(isr(k)&&!ph[k])cam(k)}}
 let swp=null;
 function okc(t,k,j){const v=ob[k]||'',av=v&&v!=='OK'&&v!=='Not OK',o=[['OK','OK'],['Not OK','Not OK']].concat(t==='okv'?[['AV','Value']]:[]);
  return `<div class="okc"><select data-m="${k}"${av?' hidden':''}><option value="" hidden>${j+1}</option>${o.map(([a,b])=>`<option value="${a}"${(av?'AV':v)===a?' selected':''}>${b}</option>`).join('')}</select><input data-k="${k}" placeholder="${j+1}" inputmode="decimal" value="${av?esc(v):''}"${av?'':' hidden'}></div>`}
 const isr=k=>{const [i,j]=k.split('_');return (rnd[i]||[]).includes(+j)};
 function btc(k,j){const v=ob[k]||'',r=isr(k);return `<div class="bc${r?' cm':''}"><i>${r?'📷':''}${j+1}</i><button type="button" data-b="${k}" data-v="OK" class="o${v==='OK'?' on':''}">OK</button><button type="button" data-b="${k}" data-v="Not OK" class="n${v==='Not OK'?' on':''}">Not OK</button></div>`}
-const CKL={busy:['⏳ AI checking…','ckb'],ok:['✓ AI OK','cko'],fail:['✕ Retake','ckf'],na:['AI not checked','ckn']};
+const CKL={busy:['⏳ Checking image, please wait…','ckb'],ok:['✓ AI OK','cko'],fail:['✕ Retake','ckf'],na:['AI not checked','ckn']};
 const phh=i=>(rnd[i]||[]).filter(j=>!SHF()||ob[i+'_'+j]).map(j=>{const k=i+'_'+j,c=ph[k]&&CKL[ph[k].ck];return `<div class="phb${ph[k]?'':' need'}${ph[k]&&ph[k].ck==='fail'?' need':''}">${ph[k]?`<img src="${ph[k].u}" alt="Photo"><span>Piece ${j+1} · ${esc(ph[k].t)}${c?` <b class="ck ${c[1]}">${c[0]}</b>`:''}${ph[k].ck==='fail'?`<br><small>${esc(ph[k].cn)}</small>`:''}</span><button type="button" data-cp="${k}">Retake</button>`:`📷 Piece ${j+1}: live photo required <button type="button" data-cp="${k}">Take photo</button>`}</div>`}).join('');
 const SHF=()=>!!cl&&/^(brass insert|brass nut|nylon nut)/i.test(cl.part),isPT=t=>t==='btn'||t==='okv',phOn=(t)=>SHF()?isPT(t):t==='btn';
 // hidden shuffle: 25-35% of pieces, in bursts of 1-5 with gaps of 2-9, new pattern per parameter and per report
@@ -589,7 +589,7 @@ function sq(){
   if(!qr)return alert('Enter Qty. Received');
   {const b=+(qr-qa-qw-qj-qs).toFixed(3);if(b>0)return alert('Balance '+nf(b)+' '+cl.u+': mark it as Rejected, Rework or Short');if(b<0)return alert('Total is more than Qty. Received')}
   if(SUON(cl.part)&&(!SU||!SU.ok))return alert(MTCP(cl.part)?'Take the MTC photo first':'Take the setup photo first (sample pieces and tools on the table)');
-  {const n=ns();for(const [i,x] of P[cl.part].entries())if(phOn(x[3])){for(let j=0;j<n;j++)if(!ob[i+'_'+j])return alert(`${x[0]}: mark ${pcw()} ${j+1}`);for(const j of rnd[i]||[]){const z=ph[i+'_'+j];if(z&&z.ck==='busy')return alert(`${x[0]}: wait, AI is checking the photo of ${pcw()} ${j+1}`);if(z&&z.ck==='fail')return alert(`${x[0]}: retake the photo of ${pcw()} ${j+1}`)}for(const j of rnd[i]||[])if(!ph[i+'_'+j])return alert(`${x[0]}: live photo of piece ${j+1} required`)}}
+  {const n=ns();for(const [i,x] of P[cl.part].entries())if(phOn(x[3])){for(let j=0;j<n;j++)if(!ob[i+'_'+j])return alert(`${x[0]}: mark ${pcw()} ${j+1}`);for(const j of rnd[i]||[]){const z=ph[i+'_'+j];if(z&&z.ck==='busy')return alert(`${x[0]}: checking image of ${pcw()} ${j+1}, please wait`);if(z&&z.ck==='fail')return alert(`${x[0]}: retake the photo of ${pcw()} ${j+1}`)}for(const j of rnd[i]||[])if(!ph[i+'_'+j])return alert(`${x[0]}: live photo of piece ${j+1} required`)}}
   {const n=ns();for(const [i,x] of P[cl.part].entries())if(ngn(i))for(let j=0;j<n;j++)if(isNG(ob[i+'_'+j])&&!String(NV[i+'_'+j]||'').trim())return alert(`${x[0]}: enter the ${ngtx(i)?'reason':'actual value'} for ${pcw()} ${j+1}`)}
   {const n=ns();P[cl.part].forEach((x,i)=>{if(x[3]==='lot')for(let j=1;j<n;j++)ob[i+'_'+j]=ob[i+'_0']})}
   {const n=ns();for(const [i,x] of P[cl.part].entries())for(let j=0;j<n;j++)if(!String(ob[i+'_'+j]==null?'':ob[i+'_'+j]).trim())return alert(`${x[0]}: ${pcw()} ${j+1} not checked. All ${n} ${pcw()}s must be inspected.`)}

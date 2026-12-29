@@ -690,28 +690,19 @@ async function mtcCheck_(req) {
   const img = String(req.image || ''), m = img.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
   if (!m) throw new Error('No photo received');
   if (!process.env.GEMINI_API_KEY) return { ai: false, note: 'AI not set up' };
+  // Fast check (Rishab 2026-12-29): only the heading part - supplier, customer, description.
   const S = { type: 'STRING' };
-  const schema = { type: 'OBJECT', properties: { is_certificate: { type: 'BOOLEAN' }, readable: { type: 'BOOLEAN' }, product: S, grade: S, diameter_mm: S,
-    supplier: S, customer: S, cert_no: S, cert_date: S, po_no: S, lot_no: S, quantity: S, note: S },
-    required: ['is_certificate', 'readable', 'product', 'grade', 'diameter_mm', 'supplier', 'customer', 'cert_no', 'cert_date', 'po_no', 'lot_no', 'quantity', 'note'] };
-  const prompt = 'This photo should show a Material Test Certificate / Inspection Certificate (MTC) for stainless steel wire, received by an inspector at a hose factory. ' +
-    'is_certificate: true only if it is a material test / inspection certificate document. readable: true if the main fields can be read. ' +
-    'Copy these fields exactly as printed (empty string if not found): product (description), grade (e.g. AISI 304L), diameter_mm (the nominal/specified diameter in mm, number only), ' +
-    'supplier (company that issued it), customer, cert_no, cert_date, po_no, lot_no, quantity (with unit). note: one short sentence in simple English, or "OK".';
+  const schema = { type: 'OBJECT', properties: { is_certificate: { type: 'BOOLEAN' }, supplier: S, customer: S, description: S },
+    required: ['is_certificate', 'supplier', 'customer', 'description'] };
+  const prompt = 'Look only at the top heading part of this document photo. is_certificate: true if it is a material test / inspection certificate (MTC). ' +
+    'Copy as printed (empty string if not found): supplier (company name in the letterhead), customer, description (product). Do not read the tables.';
   let r;
-  try { r = await gemini_(prompt, [{ mime: m[1], data: m[2] }], schema, 20000); }
+  try { r = await gemini_(prompt, [{ mime: m[1], data: m[2] }], schema, 15000); }
   catch (e) { return { ai: false, note: 'AI not available: ' + String(e.message || e).slice(0, 120) }; }
-  const g = str_(r.grade), d = parseFloat(String(r.diameter_mm).replace(/[^\d.]/g, ''));
   const why = [];
   if (!r.is_certificate) why.push('This does not look like an MTC');
-  else if (!r.readable) why.push('MTC not readable, take a clearer photo');
-  else {
-    if (!/304/.test(g)) why.push('Grade on MTC is "' + (g || 'not found') + '", needed SS304');
-    if (!(Math.abs(d - 0.15) < 0.0005)) why.push('Diameter on MTC is "' + (str_(r.diameter_mm) || 'not found') + '", needed 0.150 mm');
-    if (!/wire/i.test(str_(r.product))) why.push('Product on MTC is "' + (str_(r.product) || 'not found') + '", needed stainless steel wire');
-  }
-  const read = { product: r.product, grade: g, diameter: r.diameter_mm, supplier: r.supplier, customer: r.customer, cert: r.cert_no, date: r.cert_date, po: r.po_no, lot: r.lot_no, qty: r.quantity };
-  for (const k in read) read[k] = str_(read[k]);
+  else if (!/wire/i.test(str_(r.description))) why.push('Description on MTC is "' + (str_(r.description) || 'not found') + '", needed stainless steel wire');
+  const read = { supplier: str_(r.supplier), customer: str_(r.customer), product: str_(r.description) };
   return { ai: true, ok: !why.length, note: why.length ? why.join('. ') + '.' : 'OK', read: read };
 }
 
