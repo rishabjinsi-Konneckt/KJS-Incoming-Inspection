@@ -551,11 +551,11 @@ function ld(){
   cl={part:p,grn:L[0].grn||'',lots:L.map(r=>r.id),gr:(L.find(r=>r.gr)||{}).gr||'',u};ob={};rm=[];ph={};rnd={};NV={};TT={};RMM={};SU=null;EDV.clear();
   const g=P[p].find(x=>x[0]==='Material Grade'),wi=p===W;
   
-  const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||(/^ss cap/i.test(p)?40:5)),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
-  $('#q_s').innerHTML=(wi?[3,6,12]:[5,10,32,40]).map(v=>`<option value="${v}">${v} ${wi?'Spools':'Pieces'}</option>`).join('');
+  const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(wi?12:40),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
+  $('#q_s').innerHTML=wi?'<option value="12">12 Spools</option>':'<option value="40">40 Pieces</option>';   // fixed sample, no dropdown (Rishab 2026-12-29)
   for(const k in set)$('#'+k).value=set[k];
   rbset(uq(L.map(r=>r.by)),'');
-  {const fx=/^(brass insert|brass nut|nylon nut|ss cap)/i.test(p);$('#q_s').hidden=fx;$('#q_sf').hidden=!fx;$('#q_sf').textContent=$('#q_s').value+' Pieces'}
+  {$('#q_s').hidden=true;$('#q_sf').hidden=false;$('#q_sf').textContent=wi?'12 Spools':'40 Pieces'}
   $('#q_g').readOnly=!!GRD[p];
   $('#q_drl').style.display=wi?'none':'';$('#q_dr').readOnly=!!DRG[p];
   document.querySelectorAll('.qu').forEach(e=>e.textContent=u);
