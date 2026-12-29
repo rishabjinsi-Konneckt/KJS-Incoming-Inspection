@@ -196,7 +196,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 
 <div class="cd"><h2><span class="num">1</span>New material entry</h2>
 <div id="gsel"><label class="f">Select GRN <span class="pfi">Pending for inspection</span><div class="gfx"><input id="gq" type="search" placeholder="🔍 GRN, vendor, part" oninput="gfill()"><input id="gd" type="date" title="Received date" onchange="gfill()"><button type="button" title="Clear filter" onclick="$('#gq').value='';$('#gd').value='';gfill()">✕</button></div><select id="gs" onchange="gpick()"></select></label>
-<div id="gex" hidden><label class="f" id="ghtl">Heat No. / T.C. No. (optional)<input id="ght"></label><label class="f">Check By<select id="gcb"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option></select></label><button class="p" onclick="gsave()">Save Entry</button></div>
+<div id="gex" hidden><label class="f" id="ghtl">Heat No. / T.C. No. (optional)<input id="ght"></label><label class="f">Prepared By<select id="gcb"><option value="">Select</option><option>Pooja</option><option>Rakesh Sharma</option></select></label><button class="p" onclick="gsave()">Save Entry</button></div>
 <p class="mu" id="gnote" style="margin:8px 0 0"></p></div>
 <div id="mf" hidden>
 <div class="sec first">Part details</div>
@@ -219,7 +219,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 <div class="sec">Check</div>
 <div class="g">
 <label class="f">Appearance<select id="ap"></select></label>
-<label class="f">Check By<select id="cb"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option></select></label></div>
+<label class="f">Prepared By<select id="cb"><option value="">Select</option><option>Pooja</option><option>Rakesh Sharma</option></select></label></div>
 <button class="p" id="sv" onclick="add()">Save Entry</button><button id="ce" onclick="cedit()" style="display:none;width:100%;margin-top:8px">Cancel Edit</button></div></div>
 
 <div id="sum" hidden></div>
@@ -302,7 +302,7 @@ const gfree=()=>GRNS.slice().reverse().filter(x=>!R.some(r=>r.grn===x.g&&r.part=
 function gfill(){const s=$('#gs'),fq=($('#gq')||{}).value||'',fdt=($('#gd')||{}).value||'',F=x=>(!fdt||String(x.d||'').slice(0,10)===fdt)&&(!fq.trim()||fq.toLowerCase().split(/\s+/).filter(Boolean).every(w=>[x.g,x.p,dnm(x.p),x.v,fd(x.d)].join(' ').toLowerCase().includes(w))),A=gfree(),L=A.filter(F).slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||String(b.g).localeCompare(String(a.g))),v=s.value;s.innerHTML=`<option value="">${L.length?'Select GRN ('+L.length+(L.length<A.length?' of '+A.length:'')+' pending)':(A.length?'No GRN matches the filter':'No GRN pending')}</option>`+L.map(x=>`<option value="${esc(x.g+'|'+x.p)}">${x.d?fd(x.d)+' · ':''}${esc(x.g)} · ${esc(dnm(x.p))}${GOF[x.p]?' '+GOF[x.p][1]:''} · ${(+x.q).toLocaleString('en-IN')} ${x.u} · ${esc(x.v)}</option>`).join('');s.value=L.some(x=>x.g+'|'+x.p===v)?v:'';gpick();$('#gnote').innerHTML=(GRN_AT?'GRN list from Childpart sheet · updated '+esc(GRN_AT):'Loading GRN list from Childpart sheet…')+' · <a href="#" onclick="load(1);return false">Refresh</a>'}
 const gcur=()=>GRNS.find(x=>x.g+'|'+x.p===$('#gs').value);
 function gpick(){const x=gcur();$('#gex').hidden=!x;meDraw();if(x){$('#ghtl').style.display=x.p===W?'':'none';$('#ght').value=''}}
-function gsave(){const x=gcur();if(!x)return alert('Please select GRN');if(!$('#gcb').value)return alert('Please select Check By');
+function gsave(){const x=gcur();if(!x)return alert('Please select GRN');if(!$('#gcb').value)return alert('Please select Prepared By');
  if(R.some(r=>r.grn===x.g&&r.part===x.p))return alert(x.g+' is already saved');
  const kg=x.u==='KG',e={id:Date.now(),sn:Math.max(28,...R.map(r=>r.sn||0))+1,grn:x.g,date:x.d,part:x.p,gr:GRD[x.p]||'',rs:RSZ[x.p]||'',so:'',on:kg?0:x.oq,ow:kg?x.oq:0,rn:kg?0:x.q,rw:kg?x.q:0,sup:x.v,po:x.po,ch:x.i,ap:'',ht:x.p===W?$('#ght').value.trim():'',by:$('#gcb').value,st:'Pending'};
  R.push(e);save();$('#gs').value='';$('#gcb').value='';draw();done(x.g+' saved · opening inspection');insp(e.id)}
@@ -365,7 +365,7 @@ function add(){
   if(GRP[$('#part').value]&&!$('#rss').value)return alert('Please select Required Size');
   if(SUP[cp()]&&!$('#sups').value)return alert('Please select Supplier');
   if(!$('#ap').value&&!$('#grn').value.trim())return alert('Please select Appearance');
-  if(!$('#cb').value)return alert('Please select Check By');
+  if(!$('#cb').value)return alert('Please select Prepared By');
   {const c=$('#ch').value.trim().toLowerCase(),s=(SUP[cp()]?$('#sups').value:$('#sup').value).trim().toLowerCase(),d=c&&R.find(x=>x.id!==ed&&x.part===cp()&&(x.ch||'').trim().toLowerCase()===c&&(x.sup||'').trim().toLowerCase()===s);if(d&&!confirm('Challan '+$('#ch').value+' from this supplier is already saved (S.No '+d.sn+'). Save again?'))return}
   const e={id:Date.now(),sn:Math.max(28,...R.map(r=>r.sn||0))+1,gr:$('#gr').value.trim(),rs:$('#rs').value.trim(),so:$('#so').value.trim(),date:$('#d').value,part:cp(),on:o[0],ow:o[1],rn:r[0],rw:r[1],sup:(SUP[cp()]?$('#sups').value:$('#sup').value.trim()),po:$('#po').value.trim(),ch:$('#ch').value.trim(),ap:$('#ap').value,ht:$('#ht').value.trim(),by:$('#cb').value,grn,st:'Pending'};
   const x=ed&&R.find(r=>r.id===ed);if(x){e.id=x.id;e.sn=x.sn;e.st=x.st;if(x.insp)e.insp=x.insp;Object.assign(x,e)}else R.push(e);
@@ -414,8 +414,9 @@ let Q=[];try{Q=JSON.parse(localStorage.getItem('kjs_q02')||'[]')}catch(e){}
 const cacheQ=()=>{const P=new Set(OUT.filter(o=>o.k==='Q').map(o=>String(o.id)));localStorage.setItem('kjs_q02',JSON.stringify(Q.map(q=>P.has(String(q.id))?q:strip(q))))};
 const saveQ=()=>{track();try{cacheQ();return true}catch(e){alert('Phone storage is full. Report not saved. Connect to internet so reports can upload, then try again.');return false}};
 let cl=null,ob={},rm=[],xq=null,ph={},phi=null,rnd={};
-const NO=['Gurdeep','Pooja','Rakesh Sharma'].map(n=>`<option>${n}</option>`).join('');
-['q_rb'].forEach(i=>$('#'+i).innerHTML='<option value="">Select</option>'+NO);
+// reviewer = anyone of Pooja / Rakesh Sharma / Rishab (Admin) except the person who prepared the report
+function rbset(by,cur){const L=[['Pooja','Pooja'],['Rakesh Sharma','Rakesh Sharma'],['Rishab','Rishab (Admin)']].filter(x=>x[0]!==by);$('#q_rb').innerHTML='<option value="">Select</option>'+L.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('#q_rb').value=L.some(x=>x[0]===cur)?cur:''}
+rbset('','');
 function nav(v){['v21','v02'].forEach(x=>$('#'+x).hidden=x!==v);document.querySelectorAll('.bnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='v02')draw2();window.scrollTo(0,0)}
 const ns=()=>{const v=parseInt($('#q_s').value);return [3,6,10,12,32,40].includes(v)?v:5};
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
@@ -525,6 +526,7 @@ function ld(){
   const set={q_d:today(),q_p:p,q_grn:L[0].grn||'',q_v:uq(L.map(r=>r.sup)),q_c:uq(L.map(r=>r.ch)),q_po:uq(L.map(r=>r.po)),q_g:GRD[p]||cl.gr||(g?g[1]:''),q_o:'Purchase',q_dr:DRG[p]||'',q_s:String(SMP[p]||(/^ss cap/i.test(p)?40:5)),q_qr:+(rn||rw).toFixed(3),q_qa:'',q_qw:'',q_qj:'',q_qs:'',q_cn:'',q_rb:''};
   $('#q_s').innerHTML=(wi?[3,6,12]:[5,10,32,40]).map(v=>`<option value="${v}">${v} ${wi?'Spools':'Pieces'}</option>`).join('');
   for(const k in set)$('#'+k).value=set[k];
+  rbset(uq(L.map(r=>r.by)),'');
   {const fx=/^(brass insert|brass nut|nylon nut|ss cap)/i.test(p);$('#q_s').hidden=fx;$('#q_sf').hidden=!fx;$('#q_sf').textContent=$('#q_s').value+' Pieces'}
   $('#q_g').readOnly=!!GRD[p];
   $('#q_drl').style.display=wi?'none':'';$('#q_dr').readOnly=!!DRG[p];
@@ -602,11 +604,11 @@ function repq(q){
   let MX=0;const ngT=q.rows.reduce((t,x,i)=>{let c=0;for(let j=0;j<q.n;j++)if(/^(NO-GO|Not OK|NOT OK)/.test(q.ob[i+'_'+j]||'')||(x[0]==='Appearance'&&q.ob[i+'_'+j]&&q.ob[i+'_'+j]!=='All OK'))c++;MX=Math.max(MX,c);return t+c},0),rj=q.st==='Rejected';
   let h=`<div class="q2p q2one pmf">${head(1)}`;
   h+=istrip([['Part Name',esc(q.part)],['Vendor',esc(q.vendor)],['GRN No.',esc(q.grn||'')],['Date',fd(q.date)],['Sample Size',q.n+(wd?' Spools':' Pcs')],['Result',esc(String(q.st||'')),rj?'bad':'']]);
-  h+=istrip([['Invoice / Challan',esc(q.ch)],['P.O. No.',esc(q.po)],[wd?'Material Grade':'Drg. No.',esc(wd?q.grade:q.drg)],['Operation',esc(q.op)],['Checked By',esc(fe.by||'')],['NO-GO / Not OK',ngT,MX>NGL?'bad':ngT?'wn':'']]);
+  h+=istrip([['Invoice / Challan',esc(q.ch)],['P.O. No.',esc(q.po)],[wd?'Material Grade':'Drg. No.',esc(wd?q.grade:q.drg)],['Operation',esc(q.op)],['Prepared By',esc(fe.by||'')],['NO-GO / Not OK',ngT,MX>NGL?'bad':ngT?'wn':'']]);
   h+=`<div class="sc"><table ${W} class="q2t obt" style="min-width:900px;table-layout:fixed;width:100%"><colgroup><col style="width:3%"><col style="width:8.6%"><col style="width:8.4%"><col style="width:7.5%">${`<col style="width:${(61.5/N).toFixed(3)}%">`.repeat(N)}<col style="width:11%"></colgroup><tr><th rowspan="2">SL.<br>No.</th><th rowspan="2">Parameter</th><th rowspan="2">Specification</th><th rowspan="2">Checking Method</th><th colspan="${N}">Observations (${wd?'Spool':'Piece'} No.)</th><th rowspan="2">Remarks</th></tr><tr>${Array.from({length:N},(_,j)=>`<th class="on">${j<q.n?j+1:''}</th>`).join('')}</tr>`;
   h+=q.rows.map((x,i)=>{let nb=0;for(let j=0;j<q.n;j++){const v=q.ob[i+'_'+j]||'';if(/^(NO-GO|Not OK|NOT OK)/.test(v)||(x[0]==='Appearance'&&v&&v!=='All OK'))nb++}const mo=String(q.rm[i]||'').match(/(\d+)\s*out/i);if(mo)nb=Math.max(nb,+mo[1]);const lv=nb>NGL?'ng':nb?'wn':'',bad=!!lv;return `<tr class="${lv==='ng'?'nr':''}"><td class="sn">${i+1}</td><td class="l">${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td>${Array.from({length:N},(_,j)=>j<q.n?oc(i,j):'<td></td>').join('')}<td class="rmk"><span class="pill${lv?' '+lv:''}">${nb?nb+' NG':'OK'}</span><small>${esc(q.rm[i])}</small></td></tr>`}).join('')+'</table></div>';
   h+=`<div class="rmb"><b>Remarks:</b><div>Qty. Received ${q.qr} ${u} · Accepted <b>${q.qa}</b> · Rework ${q.qw} · Rejected ${q.qj} · Short ${q.qs||0} ${u}<br>Conclusion: ${esc(q.cn)}</div></div>`;
-  h+=`<div class="sgb"><div><i></i>Prepared By : ${esc(fe.by||'')}</div><div><i></i>Reviewed By : ${esc(q.rb||'')}</div><div><i>${q.apr==='Done'?'Approved in app on '+esc(q.apAt||''):''}</i>Approved By : ${q.apr==='Done'?esc(apn(q.apBy)):''}</div></div>`;
+  h+=`<div class="sgb"><div><i></i>Prepared By : ${esc(fe.by||'')}</div><div><i></i>Reviewed By : ${esc(apn(q.rb||''))}</div><div><i>${q.apr==='Done'?'Approved in app on '+esc(q.apAt||''):''}</i>Approved By : ${q.apr==='Done'?esc(apn(q.apBy)):''}</div></div>`;
   h+=`<div class="pgn"><span>GO = OK · NG = NO-GO (value shown when measured) · NOK = NOT OK · BS = Black Spot, TD = Thread Damage, HBP = Hole Block Pcs, R = Rusty, B = Bend</span><span>Page 1 of 1</span></div></div>`;
   const pks=q.ph?Object.keys(q.ph).sort((a,b)=>(b==='S')-(a==='S')):[];
   if(pks.length)h+=`<div class="nop" style="margin-top:14px"><b style="font-size:12px">PHOTOS FOR APPROVER CHECK · ${esc(q.part)} · ${esc(q.grn||'')} · ${fd(q.date)}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${pks.map(i=>`<figure style="margin:0;width:170px">${q.ph[i].u?`<img src="${q.ph[i].u}" style="width:100%;border-radius:4px">`:`<div style="height:120px;display:grid;place-items:center;background:#eee;color:#666;border-radius:4px;font-size:11px">${q.ph[i].s===0?'Photo not uploaded':'Loading photo…'}</div>`}<figcaption style="font-size:10px">${i==='S'?'<b>Setup photo</b>':`${+i.split('_')[0]+1}. ${esc((q.rows[i.split('_')[0]]||[''])[0])}${i.includes('_')?' · Piece '+(+i.split('_')[1]+1):''}`} · ${esc(q.ph[i].t)}</figcaption></figure>`).join('')}</div></div>`;
