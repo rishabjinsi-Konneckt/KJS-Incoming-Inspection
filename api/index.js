@@ -510,8 +510,8 @@ async function gmodels_() {
   return (GMODEL = ok.map(x => x.name.replace('models/', '')));
 }
 const wait_ = ms => new Promise(r => setTimeout(r, ms));
-async function gemini_(prompt, imgs) {
-  const schema = { type: 'OBJECT', properties: {
+async function gemini_(prompt, imgs, schema2, budget) {
+  const schema = schema2 || { type: 'OBJECT', properties: {
       part_seen: { type: 'STRING' }, part_matches: { type: 'BOOLEAN' }, piece_count: { type: 'INTEGER' },
       tools_seen: { type: 'ARRAY', items: { type: 'STRING' } }, tools_ok: { type: 'BOOLEAN' },
       gauge_count: { type: 'INTEGER' }, gauges_missing: { type: 'ARRAY', items: { type: 'STRING' } }, note: { type: 'STRING' } },
@@ -526,7 +526,7 @@ async function gemini_(prompt, imgs) {
   const t0 = Date.now(), tried = []; let res = null;
   for (const model of list.slice(0, 7)) {
     for (let k = 0; k < 2; k++) {
-      const left = 48000 - (Date.now() - t0);
+      const left = (budget || 48000) - (Date.now() - t0);
       if (left < 4000) break;
       const b2 = think ? Object.assign({}, body, { generationConfig: Object.assign({ thinkingConfig: { thinkingLevel: 'low' } }, body.generationConfig) }) : body;
       res = await gfetch_('models/' + model + ':generateContent', b2, Math.min(25000, left));
@@ -647,6 +647,42 @@ async function setupCheck_(req) {
     note: ok ? r.note : why.join('. ') + '.', at: nowIST_() };
 }
 
+/* Shuffle photo check (Brass Nut, Nylon Nut): the nut and the right gauge for this parameter must be in the photo.
+ * Returns {ai:true, ok, note} when the AI answered, {ai:false, note} when the AI could not be reached (site then continues). */
+const PGAUGE = [
+  { part: /nylon nut/i, map: [[/wing/i, 1], [/length/i, 0], [/thread/i, 3], [/back bore/i, 2]] },
+  { part: /brass nut/i, map: [[/across|flat/i, 0], [/thick/i, 2], [/back bore/i, 3], [/thread/i, 1]] },
+];
+async function pieceCheck_(req) {
+  const img = String(req.image || ''), m = img.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) throw new Error('No photo received');
+  const part = str_(req.part), param = str_(req.param);
+  const pg = PGAUGE.find(x => x.part.test(part)), gs = gset_(part);
+  if (!pg || !gs) return { ai: false, note: 'No AI check for this part' };
+  const gi = (pg.map.find(x => x[0].test(param)) || [])[1];
+  if (gi == null) return { ai: false, note: 'No gauge set for ' + param };
+  if (!process.env.GEMINI_API_KEY) return { ai: false, note: 'AI not set up' };
+  const gauge = gs.list[gi];
+  const schema = { type: 'OBJECT', properties: { part_visible: { type: 'BOOLEAN' }, gauge_visible: { type: 'BOOLEAN' }, right_gauge: { type: 'BOOLEAN' },
+    gauge_seen: { type: 'STRING' }, note: { type: 'STRING' } }, required: ['part_visible', 'gauge_visible', 'right_gauge', 'gauge_seen', 'note'] };
+  const refs = gs.imgs.concat(gs.pimgs.slice(0, 1));
+  const prompt = 'You get ' + (refs.length + 1) + ' images. Images 1-' + gs.imgs.length + ' are REFERENCE photos of the full gauge set for ' + part + '. ' +
+    (gs.pimgs.length ? 'Image ' + refs.length + ' is a REFERENCE photo of the part (' + part + '). ' : '') +
+    'The LAST image is a LIVE photo taken by an inspector while checking ONE piece for the parameter "' + param + '".\n' +
+    'The gauge for this parameter is: ' + gauge + '.\n' +
+    'Check the LIVE photo: part_visible = a ' + part + ' piece is visible (brass nuts are hexagon nuts, often nickel plated so they look silver; nylon nuts are light grey plastic wing nuts). ' +
+    'gauge_visible = any gauge is visible. right_gauge = the gauge visible is this one (' + gauge + '), compared by shape, size, knurling and label with the reference photos; a different gauge of the set is false. ' +
+    'Ignore the photo date/time strip at the bottom. gauge_seen: which gauge you see, in a few words. note: one short sentence in simple English for the inspector, or "OK".';
+  let r;
+  try { r = await gemini_(prompt, refs.concat([{ mime: m[1], data: m[2] }]), schema, 16000); }
+  catch (e) { return { ai: false, note: 'AI not available: ' + String(e.message || e).slice(0, 120) }; }
+  const ok = !!(r.part_visible && r.right_gauge);
+  const why = [];
+  if (!r.part_visible) why.push(part + ' not visible');
+  if (!r.right_gauge) why.push(r.gauge_visible ? 'Wrong gauge (seen: ' + str_(r.gauge_seen) + '). Use: ' + gauge : 'Gauge not visible. Use: ' + gauge);
+  return { ai: true, ok: ok, note: ok ? 'OK' : why.join('. ') + '.', seen: str_(r.gauge_seen) };
+}
+
 /* ================= request handling ================= */
 
 async function handle_(req) {
@@ -656,6 +692,7 @@ async function handle_(req) {
   if (!user) throw new Error('LOGIN');
   switch (req.fn) {
     case 'me': return user;
+    case 'pieceCheck': return pieceCheck_(req);
     case 'getAll': {
       const [g, rec] = await Promise.all([grns_(), getRecords_()]);
       await serial_(() => statusSafe_(rec.Q));
