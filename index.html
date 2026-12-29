@@ -130,7 +130,7 @@ button.p{background:var(--pr);border-color:var(--pr);border-radius:11px;padding:
 .s{border:0;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
 .bnav{box-shadow:0 -2px 10px rgba(0,0,0,.05)}.bnav button.on{color:var(--pk)}
 .su{border-left-color:var(--pk)}
-.flt.open .fb{background:#eff6ff;border-color:var(--pk)}
+.flt.open .fb{background:var(--fi);border-color:var(--pk)}
 .rq{background:var(--cd);border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .rq.Accepted{border-left-color:var(--ok)}.rq.Rejected{border-left-color:var(--ng)}.rq.Pending{border-left-color:var(--wa)}
 .rq1{display:flex;justify-content:space-between;align-items:center;gap:8px}.rq1 b{font-size:15px;color:var(--tx)}.rq2{color:var(--mu)}.rq1 .bg{font-size:10px;padding:2px 8px}
@@ -158,7 +158,7 @@ body.ovo{overflow:hidden}body.ovo .bnav{display:none}
 .lgb{background:var(--cd);border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.07)}.lgb h2{margin:0 0 4px}.lgb p.mu{margin:0 0 14px}.lgb input{letter-spacing:.3em;text-align:center}.lge{color:var(--ng);font-size:13px;min-height:18px;margin:0 0 8px}
 .fw{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fde8e6;color:#b3261e;font-size:13px;font-weight:600}
 body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{display:none}
-.h2b{display:flex;align-items:center;justify-content:space-between;gap:8px}.h2b>span{display:flex;align-items:center;gap:10px}.rpb{width:auto;margin:0;min-height:32px;padding:4px 12px;font-size:13px;font-weight:600;border:1px solid var(--bd);background:var(--cd);color:var(--nv,#1e3a5f);border-radius:8px}
+.h2b{display:flex;align-items:center;justify-content:space-between;gap:8px}.h2b>span{display:flex;align-items:center;gap:10px}.rpb{width:auto;margin:0;min-height:32px;padding:4px 12px;font-size:13px;font-weight:600;border:1px solid var(--bd);background:var(--cd);color:var(--pk);border-radius:8px}
 .rmo{width:auto;margin:0;min-height:38px;padding:4px 8px;font-size:14px}
 /* report print style: matches PM check sheet (F-Main-03) */
 .pmf,#repcd{font-family:Lato,"Segoe UI",Calibri,Arial,sans-serif}
@@ -190,7 +190,9 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 .rmk .pill.ng{background:#d93f12;border:1.5px solid #d93f12;color:#fff}
 @media print{body.pr .ist .good b{color:#17703a!important}body.pr .rmk .pill.ok{color:#17703a!important}body.pr .rmk .pill.wn{color:#7a5600!important}body.pr .rmk .pill.ng{color:#fff!important}}
 .ck{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700}.cko{background:#e3f5e9;color:#17703a}.ckf{background:#fdeae3;color:#c62828}.ckb{background:#fff3cd;color:#7a5600}.ckn{background:#eceff3;color:#5b6b7f}
-.bxi{font-size:13px;margin:4px 0 10px;background:#eef3fa;border:1px solid #c9d6e8;border-radius:8px;padding:6px 10px}
+.bxi{font-size:13px;margin:4px 0 10px;background:var(--fi);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:6px 10px}
+/* Report sheets stay white paper in dark mode (Rishab 2026-12-29) */
+#pt21,.pmf{--bg:#f0f4f8;--cd:#fff;--tx:#1a202c;--mu:#64748b;--bd:#e2e8f0;--fi:#f8fafc;--inp:#fff;--inb:#e2e8f0;--pr:#1e3a5f;--pk:#2563eb;--nv:#1e3a5f;--on:#fff;--lb:#475569;--hd:linear-gradient(135deg,#1e3a5f,#2563eb);--ok:#2e7d32;--okb:#e6f4e7;--ng:#c62828;--ngb:#fde7e7;--wa:#b96d10;--wab:#fff3dc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;color:#1a202c}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div><div class="sub me" id="me"></div></header>
 <div id="lg" class="lg" hidden><div class="lgc"><div class="lgh"><b>KJS Incoming Inspection</b><span>Konneckt · Quality Control</span></div><div class="lgb"><h2>Sign in</h2><p class="mu">Select your name and enter your PIN.</p><label class="f">Name<select id="lgn"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option><option value="Rishab">Rishab (Admin)</option></select></label><label class="f">PIN<input id="lgp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')lgo()"></label><p id="lge" class="lge"></p><button class="p" id="lgb" onclick="lgo()">Sign in →</button></div></div></div>
