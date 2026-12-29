@@ -181,7 +181,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
  body.pr main{padding:0!important}body.pr main,body.pr .view,body.pr #r02,body.pr #rbody,body.pr .q2one,body.pr .q2one .sc{max-width:none!important;width:100%!important;margin-left:0!important;margin-right:0!important}
  body.pr #repcd .sc{overflow:visible}body.pr #rt{width:100%;font-size:9px}body.pr #rt th{font-size:8.5px;padding:3px 2px}body.pr #rt td{padding:3px 2px;border-color:#bbb}}
 .gfx{display:flex;gap:6px;margin:4px 0 6px}.gfx input{margin:0;min-height:32px;padding:4px 8px;font-size:13px;border-width:1px;border-radius:8px}.gfx input[type=search]{flex:1;min-width:0}.gfx input[type=date]{width:132px;flex:none}.gfx button{width:32px;min-height:32px;margin:0;padding:0;font-size:13px;border:1px solid var(--bd);background:var(--cd);color:var(--mu);border-radius:8px;flex:none}
-.sfx{display:block;padding:10px 2px;font-size:15px}
+.sfx{display:block;padding:10px 2px;font-size:15px}.sfx[hidden]{display:none}
 @media print{body.pr .nop{display:none!important}}
 #rbody{overflow-x:auto}.pmf{min-width:980px}@media print{body.pr .pmf{min-width:0}}
 .rmk .pill{padding:2px 10px;font-size:10px;border-radius:999px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -190,6 +190,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 .rmk .pill.ng{background:#d93f12;border:1.5px solid #d93f12;color:#fff}
 @media print{body.pr .ist .good b{color:#17703a!important}body.pr .rmk .pill.ok{color:#17703a!important}body.pr .rmk .pill.wn{color:#7a5600!important}body.pr .rmk .pill.ng{color:#fff!important}}
 .ck{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700}.cko{background:#e3f5e9;color:#17703a}.ckf{background:#fdeae3;color:#c62828}.ckb{background:#fff3cd;color:#7a5600}.ckn{background:#eceff3;color:#5b6b7f}
+.bxi{font-size:13px;margin:4px 0 10px;background:#eef3fa;border:1px solid #c9d6e8;border-radius:8px;padding:6px 10px}
 </style></head>
 <body><header class="top"><h1>KJS Incoming Inspection</h1><div class="sub">KJS Technocrats Industries · F-QA-21 &amp; F-QA-02 · <span id="sy">Connecting…</span></div><div class="sub me" id="me"></div></header>
 <div id="lg" class="lg" hidden><div class="lgc"><div class="lgh"><b>KJS Incoming Inspection</b><span>Konneckt · Quality Control</span></div><div class="lgb"><h2>Sign in</h2><p class="mu">Select your name and enter your PIN.</p><label class="f">Name<select id="lgn"><option value="">Select</option><option>Gurdeep</option><option>Pooja</option><option>Rakesh Sharma</option><option value="Rishab">Rishab (Admin)</option></select></label><label class="f">PIN<input id="lgp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')lgo()"></label><p id="lge" class="lge"></p><button class="p" id="lgb" onclick="lgo()">Sign in →</button></div></div></div>
@@ -247,6 +248,7 @@ body.pr #repcd{position:static;overflow:visible;padding:0}body.pr #repcd .ph{dis
 <div class="g"><label class="f">Operation<input id="q_o"></label><label class="f" id="q_drl">Drg. No.<input id="q_dr"></label></div>
 <div class="sec">Observations</div>
 <label class="f">Sample Size<select id="q_s" onchange="rp()"><option value="5">5 Pieces</option><option value="10">10 Pieces</option><option value="32">32 Pieces</option><option value="40">40 Pieces</option></select><b id="q_sf" class="sfx" hidden></b></label>
+<div id="q_wsi" class="bxi" hidden></div>
 <div id="su" class="su"></div>
 <div id="prm"></div>
 <div id="rsl">
@@ -424,6 +426,8 @@ let cl=null,ob={},rm=[],xq=null,ph={},phi=null,rnd={};
 function rbset(by,cur){const L=[['Pooja','Pooja'],['Rakesh Sharma','Rakesh Sharma'],['Rishab','Rishab (Admin)']].filter(x=>x[0]!==by);$('#q_rb').innerHTML='<option value="">Select</option>'+L.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('#q_rb').value=L.some(x=>x[0]===cur)?cur:''}
 rbset('','');
 function nav(v){['v21','v02'].forEach(x=>$('#'+x).hidden=x!==v);document.querySelectorAll('.bnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='v02')draw2();window.scrollTo(0,0)}
+// SS Wire sampling note (Rishab 2026-12-29): text only, boxes of 4 spools
+function wsi(){const e=$('#q_wsi');if(!e)return;const on=!!cl&&cl.part===W;e.hidden=!on;if(!on)return;const n=ns(),b=Math.ceil(n/2);e.innerHTML=`<b>How to take ${n} spools:</b> open ${b} boxes from different parts of the lot (start, middle and end of the packing list). From each box take 2 spools, 1 from the top and 1 from the bottom.`}
 const ns=()=>{const v=parseInt($('#q_s').value);return [3,6,10,12,32,40].includes(v)?v:5};
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const RNG=i=>{const m=String(P[cl.part][i][1]).match(/([\d.]+)\s*~\s*([\d.]+)/);return m?[+m[1],+m[2]]:null},nOut=(v,i)=>{const x=parseFloat(v),R=RNG(i);return isNaN(x)||!!R&&!(x>=R[0]&&x<=R[1])},EDV=new Set(),SWL=t=>t==='ok'||t==='lot'||t==='apr'?['OK','Not OK','NOT OK']:['GO','NO-GO','NO-GO'];
@@ -531,7 +535,7 @@ $('#prm').addEventListener('keydown',e=>{const t=e.target.closest('.trk');if(!t)
 $('#prm').addEventListener('click',e=>{const y=e.target.closest('[data-y]');if(y){const k=y.dataset.y,c=y.closest('.sw');if(c.classList.contains('vl')){EDV.delete(k);const [g,n]=SWL(c.dataset.t);if(ob[k]!==g&&ob[k]!==n)ob[k]='';swr(k)}else{if(!seqok(k,c.dataset.t))return;EDV.add(k);ob[k]='';swr(k);const i=document.querySelector(`[data-s="${k}"] .yv`);if(i)i.focus()}return}
  const b=e.target.closest('[data-b]');if(b){const k=b.dataset.b;ob[k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));if(isr(k)&&!ph[k])cam(k);return}
  const c=e.target.closest('[data-cp]');if(c)cam(c.dataset.cp)});
-function rp(){
+function rp(){setTimeout(wsi);
   const n=ns();pick();if(SU&&SU.n!==n&&!SU.busy&&!MTCP(cl.part)){SU=null;delete ph.S}setTimeout(sudraw);setTimeout(()=>P[cl.part].forEach((x,i)=>{nwu(i);arm(i)}));
   $('#prm').innerHTML=P[cl.part].map((x,i)=>`<div class="ch"><div><b>${i+1}. ${esc(x[0])}</b><div class="mu">Specified: ${esc(x[1])}</div><div class="mu">Method: ${esc(x[2])}</div></div><div class="ob${x[3]?' bt':''}">${x[3]==='lot'?swc('lot',i+'_0',0):Array.from({length:n},(_,j)=>x[3]==='num'?`<input data-k="${i}_${j}" class="nm${ob[i+'_'+j]&&nOut(ob[i+'_'+j],i)?' out':''}" inputmode="decimal" pattern="[0-9.]*" placeholder="${j+1} · mm" value="${esc(ob[i+'_'+j]||'')}">`:x[3]?swc(x[3],i+'_'+j,j):x[0]==='Appearance'?`<select data-k="${i}_${j}"><option value="" hidden>${j+1}</option>${['All OK'].concat(apo(cl.part)).map(o=>`<option${ob[i+'_'+j]===o?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${i}_${j}" placeholder="${j+1}" value="${esc(ob[i+'_'+j])}">`).join('')}</div>${phOn(x[3])?`<div data-ph="${i}">${phh(i)}</div>`:''}<input data-r="${i}" placeholder="Remarks (auto)" value="${esc(rm[i])}"></div>`).join('');
 }
